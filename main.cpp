@@ -33,13 +33,13 @@ int main(int argc, char **argv) {
 
   int sd = socket(AF_INET, SOCK_DGRAM, 0);
   if (sd == -1)
-    err(EXIT_FAILURE, "socket");
+    err(EXIT_FAILURE, "create socket error");
 
   // our ip
   struct sockaddr_in sa;
   memset(&sa, 0, sizeof(sa));
 
-  socklen_t addr_len = sizeof(sa);
+  socklen_t sa_len = sizeof(sa);
   sa.sin_family = AF_INET;
   sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 
@@ -48,30 +48,30 @@ int main(int argc, char **argv) {
     err(EXIT_FAILURE, "wrong port");
   sa.sin_port = htons(port);
 
-  int b = bind(sd, (struct sockaddr *)&sa, addr_len);
+  int b = bind(sd, (struct sockaddr *)&sa, sa_len);
   if (b == -1) {
     err(EXIT_FAILURE, "bind");
     close(sd);
   }
 
   // friend ip
-  struct sockaddr_in fr_sa;
-  memset(&fr_sa, 0, sizeof(fr_sa));
+  struct sockaddr_in dest_sa;
+  memset(&dest_sa, 0, sizeof(dest_sa));
 
-  socklen_t fr_addr_len = sizeof(fr_sa);
-  fr_sa.sin_family = AF_INET;
-  fr_sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  socklen_t fr_addr_len = sizeof(dest_sa);
+  dest_sa.sin_family = AF_INET;
+  dest_sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 
-  int fr_port = std::stoi(argv[2]);
-  if (fr_port < 1 || fr_port > 65535)
+  int dest_port = std::stoi(argv[2]);
+  if (dest_port < 1 || dest_port > 65535)
     err(EXIT_FAILURE, "wrong port");
 
-  fr_sa.sin_port = htons(fr_port);
+  dest_sa.sin_port = htons(dest_port);
 
   std::thread receive_thread(receive_message, sd);
   std::string buff{};
   while (std::cout << ">: " && std::getline(std::cin, buff)) {
-    if (sendto(sd, buff.data(), buff.size(), 0, (struct sockaddr *)&fr_sa,
+    if (sendto(sd, buff.data(), buff.size(), 0, (struct sockaddr *)&dest_port,
                fr_addr_len) == -1) {
       err(EXIT_FAILURE, "fail while sendto");
     };
