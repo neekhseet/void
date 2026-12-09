@@ -1,3 +1,4 @@
+#include <arpa/inet.h>
 #include <cstdlib>
 #include <cstring>
 #include <err.h>
@@ -28,7 +29,7 @@ void receive_message(int sd) {
 }
 
 int main(int argc, char **argv) {
-  if (argc != 3)
+  if (argc != 4)
     err(EXIT_FAILURE, "wrong parametres");
 
   int sd = socket(AF_INET, SOCK_DGRAM, 0);
@@ -41,7 +42,7 @@ int main(int argc, char **argv) {
 
   socklen_t sa_len = sizeof(sa);
   sa.sin_family = AF_INET;
-  sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  sa.sin_addr.s_addr = htonl(INADDR_ANY);
 
   int port = std::stoi(argv[1]);
   if (port < 1 || port > 65535)
@@ -60,13 +61,16 @@ int main(int argc, char **argv) {
 
   socklen_t fr_addr_len = sizeof(dest_sa);
   dest_sa.sin_family = AF_INET;
-  dest_sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 
-  int dest_port = std::stoi(argv[2]);
+  int dest_port = std::stoi(argv[3]);
   if (dest_port < 1 || dest_port > 65535)
     err(EXIT_FAILURE, "wrong port");
 
   dest_sa.sin_port = htons(dest_port);
+  int ip_convert = inet_pton(AF_INET, argv[2], &dest_sa.sin_addr);
+  if (ip_convert == 0 || ip_convert) {
+    err(EXIT_FAILURE, "ip convert");
+  }
 
   std::thread receive_thread(receive_message, sd);
   std::string buff{};
