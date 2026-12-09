@@ -68,7 +68,7 @@ int main(int argc, char **argv) {
 
   dest_sa.sin_port = htons(dest_port);
   int ip_convert = inet_pton(AF_INET, argv[2], &dest_sa.sin_addr);
-  if (ip_convert == 0 || ip_convert) {
+  if (ip_convert == 0 || ip_convert == -1) {
     err(EXIT_FAILURE, "ip convert");
   }
 
