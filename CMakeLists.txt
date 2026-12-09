@@ -5,4 +5,6 @@ project(void)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_executable(void main.cpp)
+add_executable(void client/main.cpp)
+add_executable(void server/main.cpp)
+
