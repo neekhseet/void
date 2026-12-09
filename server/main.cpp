@@ -32,7 +32,6 @@ int main(int argc, char **argv) {
 
   int sa_bind = bind(sd, (struct sockaddr *)&sa, sa_len);
   if (sa_bind == -1) {
-    close(sd);
     err(EXIT_FAILURE, "error binding");
   }
   return 0;
