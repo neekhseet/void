@@ -71,7 +71,9 @@ int main(int argc, char **argv) {
   std::thread receive_thread(receive_message, sd);
   std::string buff{};
   while (std::cout << ">: " && std::getline(std::cin, buff)) {
-    if (sendto(sd, buff.data(), buff.size(), 0, (struct sockaddr *)&dest_port,
+    if (buff.size() <= 0)
+      continue;
+    if (sendto(sd, buff.data(), buff.size(), 0, (struct sockaddr *)&dest_sa,
                fr_addr_len) == -1) {
       err(EXIT_FAILURE, "fail while sendto");
     };
