@@ -34,5 +34,7 @@ int main(int argc, char **argv) {
   if (sa_bind == -1) {
     err(EXIT_FAILURE, "error binding");
   }
+
+  close(sd);
   return 0;
 }
