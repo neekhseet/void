@@ -4,7 +4,10 @@ project(void)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_executable(void client/main.cpp)
+
+add_executable(void tests/protocol.cpp protocol/packet.cpp)
+# add_executable(void client/main.cpp)
 # add_executable(void server/main.cpp)
 

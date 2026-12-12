@@ -1,13 +1,50 @@
 #include "packet.hpp"
-#include <err.h>
+#include <optional>
 
-std::vector<uint8_t> serialize(const Packet &p) {
-  std::vector<uint8_t> res;
-  res.push_back(static_cast<uint8_t>(p.status));
-  if (p.bytes.size() > PACKET_SIZE_LIMIT) {
-    errx(EXIT_FAILURE, "error while serialize, wrong size of packet");
-  };
-  res.push_back(static_cast<uint8_t>(p.bytes.size()));
-  res.insert(res.end(), p.bytes.begin(), p.bytes.end());
-  return res;
-};
+std::vector<uint8_t> serialize(const Packet &p)
+{
+    if (p.bytes.size() > PACKET_SIZE_LIMIT - 1)
+    {
+        errx(EXIT_FAILURE, "error while serialize, wrong size of packet");
+    }
+
+    std::vector<uint8_t> res;
+
+    res.push_back(static_cast<uint8_t>(p.status));
+    res.insert(res.end(), p.bytes.begin(), p.bytes.end());
+    return res;
+}
+
+std::optional<Packet> deserialize(const std::vector<uint8_t> &data)
+{
+    if (data.empty() || data.size() > PACKET_SIZE_LIMIT)
+    {
+        return std::nullopt;
+    }
+    struct Packet p;
+
+    switch (static_cast<Type>(data[0]))
+    {
+    case Type::CONNECT:
+        p.status = Type::CONNECT;
+        break;
+    case Type::CONNECTED:
+        p.status = Type::CONNECTED;
+        break;
+    case Type::MESSAGE:
+        p.status = Type::MESSAGE;
+        break;
+    case Type::DISCONNECT:
+        p.status = Type::DISCONNECT;
+        break;
+    case Type::PING:
+        p.status = Type::PING;
+        break;
+    default:
+        return std::nullopt;
+    }
+
+    p.bytes.assign(data.begin() + 1, data.end());
+
+    return p;
+}

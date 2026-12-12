@@ -1,21 +1,26 @@
 #pragma once
 #include <cstdint>
+#include <cstdlib>
+#include <err.h>
+#include <optional>
 #include <vector>
 
 #define PACKET_SIZE_LIMIT 255
 
-enum class Type : uint8_t {
-  CONNECT = 1,
-  CONNECTED = 2,
-  MESSAGE = 3,
-  DISCONNECT = 4,
-  PING = 5
+enum class Type : uint8_t
+{
+    CONNECT = 0,
+    CONNECTED = 1,
+    MESSAGE = 2,
+    DISCONNECT = 3,
+    PING = 4
 };
 
-struct Packet {
-  enum Type status;
-  std::vector<uint8_t> bytes;
+struct Packet
+{
+    enum Type status;
+    std::vector<uint8_t> bytes;
 };
 
 std::vector<uint8_t> serialize(const Packet &p);
-Packet deserealize(const std::vector<uint8_t> &data);
+std::optional<Packet> deserialize(const std::vector<uint8_t> &data);
