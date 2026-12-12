@@ -1,3 +1,4 @@
+#include "../protocol/packet.hpp"
 #include <arpa/inet.h>
 #include <cstdlib>
 #include <err.h>
@@ -6,35 +7,69 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
+#include <vector>
 
-int main(int argc, char **argv) {
-  if (argc != 2) {
-    err(EXIT_FAILURE, "wrong parameters");
-  }
+int receive(int sd)
+{
+    std::vector<uint8_t> buffer(PACKET_SIZE_LIMIT + 1);
+    sockaddr_in src{};
+    socklen_t src_len{};
+    while (1)
+    {
+        int recv_bytes{};
+        if ((recv_bytes = recvfrom(sd, buffer.data(), buffer.size(), 0,
+                                   (struct sockaddr *)&src, &src_len)) == -1)
+        {
+            err(EXIT_FAILURE, "fail while receive");
+        }
+        if (recv_bytes > 1)
+        {
+            std::vector<unsigned char> payload(buffer.begin(),
+                                               buffer.begin() + recv_bytes);
 
-  int sd = socket(AF_INET, SOCK_DGRAM, 0);
-  if (sd == -1) {
-    err(EXIT_FAILURE, "create socket error");
-  }
+            auto restored = deserialize(payload);
 
-  struct sockaddr_in sa{};
-  socklen_t sa_len = sizeof(sa);
+            if (!restored)
+            {
+                continue;
+            }
+        }
+    }
+}
 
-  sa.sin_family = AF_INET;
-  sa.sin_addr.s_addr = htonl(INADDR_ANY);
+int main(int argc, char **argv)
+{
+    if (argc != 2)
+    {
+        err(EXIT_FAILURE, "wrong parameters");
+    }
 
-  int port = std::stoi(argv[1]);
-  if (port < 1 || port > 65535) {
-    err(EXIT_FAILURE, "wrong port");
-  }
+    int sd = socket(AF_INET, SOCK_DGRAM, 0);
+    if (sd == -1)
+    {
+        err(EXIT_FAILURE, "create socket error");
+    }
 
-  sa.sin_port = htons(port);
+    struct sockaddr_in sa{};
+    socklen_t sa_len = sizeof(sa);
 
-  int sa_bind = bind(sd, (struct sockaddr *)&sa, sa_len);
-  if (sa_bind == -1) {
-    err(EXIT_FAILURE, "error binding");
-  }
+    sa.sin_family = AF_INET;
+    sa.sin_addr.s_addr = htonl(INADDR_ANY);
 
-  close(sd);
-  return 0;
+    int port = std::stoi(argv[1]);
+    if (port < 1 || port > 65535)
+    {
+        err(EXIT_FAILURE, "wrong port");
+    }
+
+    sa.sin_port = htons(port);
+
+    int sa_bind = bind(sd, (struct sockaddr *)&sa, sa_len);
+    if (sa_bind == -1)
+    {
+        err(EXIT_FAILURE, "error binding");
+    }
+
+    close(sd);
+    return 0;
 }
