@@ -2,6 +2,7 @@
 #include <arpa/inet.h>
 #include <cstdlib>
 #include <err.h>
+#include <iostream>
 #include <netinet/in.h>
 #include <string>
 #include <sys/socket.h>
@@ -9,20 +10,71 @@
 #include <unistd.h>
 #include <vector>
 
-int receive(int sd)
+bool operator==(const sockaddr_in &a, const sockaddr_in &b)
+{
+    return a.sin_port == b.sin_port && a.sin_addr.s_addr == b.sin_addr.s_addr;
+}
+
+void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
+                  std::vector<sockaddr_in> &clients)
+{
+    switch (p.status)
+    {
+    case Type::CONNECT:
+    {
+
+        std::string adr[INET_ADDRSTRLEN]{};
+        if ((inet_ntop(AF_INET, (const void *)&(src.sin_addr), adr->data(),
+                       sizeof(adr))) == NULL)
+        {
+            errx(EXIT_FAILURE, "error while translate addr");
+            return;
+        };
+        uint16_t port = ntohs(src.sin_port);
+        bool exists =
+            std::find(clients.begin(), clients.end(), src) != clients.end();
+        if (exists)
+        {
+            return;
+        }
+        clients.push_back(src);
+        std::cout << "[CONNECT]" << adr << port << std::endl;
+        break;
+    }
+    case Type::CONNECTED:
+        std::cout << "CONNECTED" << std::endl;
+        break;
+    case Type::MESSAGE:
+        std::cout << "MESSAGE" << std::endl;
+
+        break;
+    case Type::DISCONNECT:
+        std::cout << "DISCONNECT" << std::endl;
+
+        break;
+    case Type::PING:
+        std::cout << "PING" << std::endl;
+
+        break;
+    }
+}
+
+void receive(int sd)
 {
     std::vector<uint8_t> buffer(PACKET_SIZE_LIMIT + 1);
     sockaddr_in src{};
     socklen_t src_len{};
+    std::vector<sockaddr_in> clients{};
     while (1)
     {
-        int recv_bytes{};
+        ssize_t recv_bytes{};
+        src_len = sizeof(src);
         if ((recv_bytes = recvfrom(sd, buffer.data(), buffer.size(), 0,
                                    (struct sockaddr *)&src, &src_len)) == -1)
         {
             err(EXIT_FAILURE, "fail while receive");
         }
-        if (recv_bytes > 1)
+        if (recv_bytes >= 1)
         {
             std::vector<unsigned char> payload(buffer.begin(),
                                                buffer.begin() + recv_bytes);
@@ -33,6 +85,7 @@ int receive(int sd)
             {
                 continue;
             }
+            handlePacket(sd, *restored, src, clients);
         }
     }
 }
@@ -69,7 +122,7 @@ int main(int argc, char **argv)
     {
         err(EXIT_FAILURE, "error binding");
     }
-
+    receive(sd);
     close(sd);
     return 0;
 }
