@@ -14,7 +14,14 @@ bool operator==(const sockaddr_in &a, const sockaddr_in &b)
 {
     return a.sin_port == b.sin_port && a.sin_addr.s_addr == b.sin_addr.s_addr;
 }
-
+Packet createPacket(const Type t, std::string payload)
+{
+    Packet p;
+    p.status = t;
+    std::vector<uint8_t> bytes(payload.begin(), payload.end());
+    p.bytes = bytes;
+    return p;
+};
 void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
                   std::vector<sockaddr_in> &clients)
 {
@@ -39,6 +46,13 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
         }
         clients.push_back(src);
         std::cout << "[CONNECT]" << adr << port << std::endl;
+        Packet p = createPacket(Type::CONNECTED, "Succesfull connected!");
+        std::vector<uint8_t> serialized = serialize(p);
+        if (sendto(sd, serialized.data(), serialized.size(), 0,
+                   (struct sockaddr *)&src, sizeof(src)) == -1)
+        {
+            errx(EXIT_FAILURE, "error while sending connected status back");
+        }
         break;
     }
     case Type::CONNECTED:
