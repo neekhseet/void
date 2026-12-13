@@ -48,3 +48,12 @@ std::optional<Packet> deserialize(const std::vector<uint8_t> &data)
 
     return p;
 }
+
+Packet createPacket(const Type t, std::string payload)
+{
+    Packet p;
+    p.status = t;
+    std::vector<uint8_t> bytes(payload.begin(), payload.end());
+    p.bytes = bytes;
+    return p;
+};
