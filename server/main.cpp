@@ -1,4 +1,5 @@
 #include "../protocol/packet.hpp"
+#include <algorithm>
 #include <arpa/inet.h>
 #include <cstdlib>
 #include <err.h>
@@ -14,14 +15,7 @@ bool operator==(const sockaddr_in &a, const sockaddr_in &b)
 {
     return a.sin_port == b.sin_port && a.sin_addr.s_addr == b.sin_addr.s_addr;
 }
-Packet createPacket(const Type t, std::string payload)
-{
-    Packet p;
-    p.status = t;
-    std::vector<uint8_t> bytes(payload.begin(), payload.end());
-    p.bytes = bytes;
-    return p;
-};
+
 void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
                   std::vector<sockaddr_in> &clients)
 {
@@ -30,21 +24,14 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
     case Type::CONNECT:
     {
 
-        std::string adr[INET_ADDRSTRLEN]{};
-        if ((inet_ntop(AF_INET, (const void *)&(src.sin_addr), adr->data(),
+        char adr[INET_ADDRSTRLEN]{};
+        if ((inet_ntop(AF_INET, (const void *)&(src.sin_addr), adr,
                        sizeof(adr))) == NULL)
         {
-            errx(EXIT_FAILURE, "error while translate addr");
+            std::cout << "error while translate addr.";
             return;
         };
         uint16_t port = ntohs(src.sin_port);
-        bool exists =
-            std::find(clients.begin(), clients.end(), src) != clients.end();
-        if (exists)
-        {
-            return;
-        }
-        clients.push_back(src);
         std::cout << "[CONNECT]" << adr << port << std::endl;
         Packet p = createPacket(Type::CONNECTED, "Succesfull connected!");
         std::vector<uint8_t> serialized = serialize(p);
@@ -53,6 +40,13 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
         {
             errx(EXIT_FAILURE, "error while sending connected status back");
         }
+        bool exists =
+            std::find(clients.begin(), clients.end(), src) != clients.end();
+        if (exists)
+        {
+            return;
+        }
+        clients.push_back(src);
         break;
     }
     case Type::CONNECTED:
