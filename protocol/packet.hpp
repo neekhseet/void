@@ -26,3 +26,4 @@ struct Packet
 std::vector<uint8_t> serialize(const Packet &p);
 std::optional<Packet> deserialize(const std::vector<uint8_t> &data);
 void handlePacket(int sd, const Packet &p, const sockaddr_in &src);
+Packet createPacket(const Type t, std::string payload);
