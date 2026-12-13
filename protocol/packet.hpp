@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <err.h>
+#include <netinet/in.h>
 #include <optional>
 #include <vector>
 
@@ -24,3 +25,4 @@ struct Packet
 
 std::vector<uint8_t> serialize(const Packet &p);
 std::optional<Packet> deserialize(const std::vector<uint8_t> &data);
+void handlePacket(int sd, const Packet &p, const sockaddr_in &src);
