@@ -142,8 +142,10 @@ int main(int argc, char **argv)
     {
         if (buff.size() <= 0)
             continue;
-        if (sendto(sd, buff.data(), buff.size(), 0, (struct sockaddr *)&dest_sa,
-                   fr_addr_len) == -1)
+        Packet message = createPacket(Type::MESSAGE, buff);
+        auto stored = serialize(message);
+        if (sendto(sd, stored.data(), stored.size(), 0,
+                   (struct sockaddr *)&dest_sa, fr_addr_len) == -1)
         {
             err(EXIT_FAILURE, "fail while sendto");
         };
