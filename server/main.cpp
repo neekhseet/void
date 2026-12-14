@@ -53,9 +53,27 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
         std::cout << "CONNECTED" << std::endl;
         break;
     case Type::MESSAGE:
-        std::cout << "MESSAGE" << std::endl;
-
+    {
+        bool exists =
+            std::find(clients.begin(), clients.end(), src) != clients.end();
+        if (!exists)
+            return;
+        auto stored = serialize(p);
+        for (const auto &client : clients)
+        {
+            if (!(client == src))
+            {
+                if ((sendto(sd, stored.data(), stored.size(), 0,
+                            (const struct sockaddr *)&client,
+                            sizeof(client))) == -1)
+                {
+                    warn("message not sended...");
+                };
+            }
+        }
         break;
+    }
+
     case Type::DISCONNECT:
         std::cout << "DISCONNECT" << std::endl;
 
