@@ -68,22 +68,31 @@ void connect_server(int sd, const sockaddr_in server)
 
 void receive_message(int sd)
 {
-    char recv_buff[1024]{};
+    std::vector<uint8_t> buff(PACKET_SIZE_LIMIT + 1);
     sockaddr_in sender{};
     socklen_t sender_len = sizeof(sender);
     while (1)
     {
-        int recv_bytes{};
-        if ((recv_bytes = recvfrom(sd, recv_buff, sizeof(recv_buff), 0,
+        ssize_t recv_bytes{};
+        if ((recv_bytes = recvfrom(sd, buff.data(), buff.size(), 0,
                                    (struct sockaddr *)&sender, &sender_len)) ==
             -1)
         {
             err(EXIT_FAILURE, "fail while receive");
         }
-        std::string message;
-        message.assign(recv_buff, recv_bytes);
-        std::cout << "\r\033[2K"
-                  << "another pc: " << message << "\n>: " << std::flush;
+        std::vector<uint8_t> payload(buff.begin(), buff.begin() + recv_bytes);
+
+        auto restored = deserialize(payload);
+        if (!restored)
+        {
+            continue;
+        }
+        if (restored->status == Type::MESSAGE)
+        {
+            std::string message(restored->bytes.begin(), restored->bytes.end());
+            std::cout << "\r\033[2K"
+                      << "another pc: " << message << "\n>: " << std::flush;
+        }
     }
 }
 
