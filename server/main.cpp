@@ -38,7 +38,7 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
         if (sendto(sd, serialized.data(), serialized.size(), 0,
                    (struct sockaddr *)&src, sizeof(src)) == -1)
         {
-            errx(EXIT_FAILURE, "error while sending connected status back");
+            warn("error while sending connected status back");
         }
         bool exists =
             std::find(clients.begin(), clients.end(), src) != clients.end();
@@ -75,9 +75,30 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
     }
 
     case Type::DISCONNECT:
+    {
         std::cout << "DISCONNECT" << std::endl;
+        Packet p = createPacket(Type::DISCONNECTED, "Disconnect connected!");
+        std::vector<uint8_t> serialized = serialize(p);
+        if (sendto(sd, serialized.data(), serialized.size(), 0,
+                   (struct sockaddr *)&src, sizeof(src)) == -1)
+        {
+            warn("error while sending disconnected status back");
+        }
+        auto it = std::find(clients.begin(), clients.end(), src);
+        if (it == clients.end())
+        {
+            return;
+        }
+        clients.erase(it);
 
         break;
+    }
+    case Type::DISCONNECTED:
+    {
+        std::cout << "DISCONNECTED" << std::endl;
+        break;
+    }
+
     case Type::PING:
         std::cout << "PING" << std::endl;
 
