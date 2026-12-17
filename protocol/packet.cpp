@@ -37,6 +37,9 @@ std::optional<Packet> deserialize(const std::vector<uint8_t> &data)
     case Type::DISCONNECT:
         p.status = Type::DISCONNECT;
         break;
+    case Type::DISCONNECTED:
+        p.status = Type::DISCONNECTED;
+        break;
     case Type::PING:
         p.status = Type::PING;
         break;
