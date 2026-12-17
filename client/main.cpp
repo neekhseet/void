@@ -93,6 +93,11 @@ void receive_message(int sd)
             std::cout << "\r\033[2K"
                       << "another pc: " << message << "\n>: " << std::flush;
         }
+        if (restored->status == Type::DISCONNECTED)
+        {
+            std::cout << "Disconnection succesfull! GL!" << std::endl;
+            return;
+        }
     }
 }
 
@@ -151,6 +156,21 @@ int main(int argc, char **argv)
     {
         if (buff.size() <= 0)
             continue;
+        if (buff[0] == '/')
+        {
+            if (buff == "/exit")
+            {
+                Packet p = createPacket(Type::DISCONNECT, "");
+                auto stored = serialize(p);
+                if (sendto(sd, stored.data(), stored.size(), 0,
+                           (struct sockaddr *)&dest_sa, fr_addr_len) == -1)
+                {
+                    err(EXIT_FAILURE, "fail while sendto");
+                };
+                std::cout << "Send disconnect request..." << std::endl;
+                break;
+            }
+        };
         Packet message = createPacket(Type::MESSAGE, buff);
         auto stored = serialize(message);
         if (sendto(sd, stored.data(), stored.size(), 0,
@@ -160,6 +180,7 @@ int main(int argc, char **argv)
         };
     }
 
+    receive_thread.join();
     close(sd);
     return 0;
 }
