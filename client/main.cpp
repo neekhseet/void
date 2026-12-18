@@ -12,6 +12,11 @@
 #include <thread>
 #include <unistd.h>
 
+struct timeval tv{
+    .tv_sec = 5,
+    .tv_usec = 0,
+};
+
 void connect_server(int sd, const sockaddr_in server)
 {
     sockaddr_in sender{};
@@ -23,6 +28,10 @@ void connect_server(int sd, const sockaddr_in server)
                (const struct sockaddr *)&server, sizeof(server)) == -1)
     {
         err(EXIT_FAILURE, "fail while connecting, cant send request");
+    };
+    if ((setsockopt(sd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) == -1))
+    {
+        std::cout << "Connection failed, please, try again later...";
     };
     std::vector<uint8_t> buffer(PACKET_SIZE_LIMIT + 1);
 
