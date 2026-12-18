@@ -1,13 +1,112 @@
 #include "../protocol/packet.hpp"
+#include <algorithm>
 #include <arpa/inet.h>
 #include <cstdlib>
 #include <err.h>
+#include <iostream>
 #include <netinet/in.h>
 #include <string>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
 #include <vector>
+
+bool operator==(const sockaddr_in &a, const sockaddr_in &b)
+{
+    return a.sin_port == b.sin_port && a.sin_addr.s_addr == b.sin_addr.s_addr;
+}
+
+struct timeval tv{.tv_sec = 5, .tv_usec = 0};
+
+void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
+                  std::vector<sockaddr_in> &clients)
+{
+    switch (p.status)
+    {
+    case Type::CONNECT:
+    {
+
+        char adr[INET_ADDRSTRLEN]{};
+        if ((inet_ntop(AF_INET, (const void *)&(src.sin_addr), adr,
+                       sizeof(adr))) == NULL)
+        {
+            std::cout << "error while translate addr.";
+            return;
+        };
+        uint16_t port = ntohs(src.sin_port);
+        std::cout << "[CONNECT]" << adr << port << std::endl;
+        Packet p = createPacket(Type::CONNECTED, "Succesfull connected!");
+        std::vector<uint8_t> serialized = serialize(p);
+        if (sendto(sd, serialized.data(), serialized.size(), 0,
+                   (struct sockaddr *)&src, sizeof(src)) == -1)
+        {
+            warn("error while sending connected status back");
+        }
+        bool exists =
+            std::find(clients.begin(), clients.end(), src) != clients.end();
+        if (exists)
+        {
+            return;
+        }
+        clients.push_back(src);
+        break;
+    }
+    case Type::CONNECTED:
+        std::cout << "CONNECTED" << std::endl;
+        break;
+    case Type::MESSAGE:
+    {
+        bool exists =
+            std::find(clients.begin(), clients.end(), src) != clients.end();
+        if (!exists)
+            return;
+        auto stored = serialize(p);
+        for (const auto &client : clients)
+        {
+            if (!(client == src))
+            {
+                if ((sendto(sd, stored.data(), stored.size(), 0,
+                            (const struct sockaddr *)&client,
+                            sizeof(client))) == -1)
+                {
+                    warn("message not sended...");
+                };
+            }
+        }
+        break;
+    }
+
+    case Type::DISCONNECT:
+    {
+        std::cout << "DISCONNECT" << std::endl;
+        Packet p = createPacket(Type::DISCONNECTED, "Disconnect connected!");
+        std::vector<uint8_t> serialized = serialize(p);
+        if (sendto(sd, serialized.data(), serialized.size(), 0,
+                   (struct sockaddr *)&src, sizeof(src)) == -1)
+        {
+            warn("error while sending disconnected status back");
+        }
+        auto it = std::find(clients.begin(), clients.end(), src);
+        if (it == clients.end())
+        {
+            return;
+        }
+        clients.erase(it);
+
+        break;
+    }
+    case Type::DISCONNECTED:
+    {
+        std::cout << "DISCONNECTED" << std::endl;
+        break;
+    }
+
+    case Type::PING:
+        std::cout << "PING" << std::endl;
+
+        break;
+    }
+}
 
 void receive(int sd)
 {
@@ -37,6 +136,26 @@ void receive(int sd)
             }
             handlePacket(sd, *restored, src, clients);
         }
+    }
+}
+
+void ping(int sd, sockaddr_in client)
+{
+    Packet p;
+    p.status = Type::PING;
+    auto stored = serialize(p);
+    while (1)
+    {
+        if ((sendto(sd, stored.data(), stored.size(), 0,
+                    (const struct sockaddr *)&client, sizeof(client))) == -1)
+        {
+            warn("message not sended...");
+        };
+        if ((setsockopt(sd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) == -1))
+        {
+            std::cout << "Ping with" << client.sin_addr.s_addr
+                      << "failed, try again " << std::endl;
+        };
     }
 }
 
