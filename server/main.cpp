@@ -60,7 +60,7 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
             return;
         };
         uint16_t port = ntohs(src.sin_port);
-        std::cout << "[CONNECT]" << adr << port << std::endl;
+        std::cout << "[CONNECT] " << adr << ":" << port << std::endl;
         Packet p = createPacket(Type::CONNECTED, "Succesfull connected!");
         std::vector<uint8_t> serialized = serialize(p);
         if (sendto(sd, serialized.data(), serialized.size(), 0,
@@ -75,6 +75,9 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
             return;
         }
         clients.push_back(src);
+        std::cout << "[CONNECT] " << adr << ":" << port
+                  << " successfull connected!" << std::endl;
+        ping(sd, src);
         break;
     }
     case Type::CONNECTED:
@@ -128,9 +131,23 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
     }
 
     case Type::PING:
+    {
         std::cout << "PING" << std::endl;
-
         break;
+    }
+    case Type::PONG:
+    {
+        char adr[INET_ADDRSTRLEN]{};
+        if ((inet_ntop(AF_INET, (const void *)&(src.sin_addr), adr,
+                       sizeof(adr))) == NULL)
+        {
+            std::cout << "error while translate addr.";
+            return;
+        };
+        uint16_t port = ntohs(src.sin_port);
+        std::cout << "[PONG] " << adr << ":" << port << std::endl;
+        break;
+    }
     }
 }
 
@@ -162,26 +179,6 @@ void receive(int sd)
             }
             handlePacket(sd, *restored, src, clients);
         }
-    }
-}
-
-void ping(int sd, sockaddr_in client)
-{
-    Packet p;
-    p.status = Type::PING;
-    auto stored = serialize(p);
-    while (1)
-    {
-        if ((sendto(sd, stored.data(), stored.size(), 0,
-                    (const struct sockaddr *)&client, sizeof(client))) == -1)
-        {
-            warn("message not sended...");
-        };
-        if ((setsockopt(sd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) == -1))
-        {
-            std::cout << "Ping with" << client.sin_addr.s_addr
-                      << "failed, try again " << std::endl;
-        };
     }
 }
 
