@@ -29,10 +29,10 @@ void connect_server(int sd, const sockaddr_in server)
     {
         err(EXIT_FAILURE, "fail while connecting, cant send request");
     };
-    if ((setsockopt(sd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) == -1))
-    {
-        std::cout << "Connection failed, please, try again later...";
-    };
+    // if ((setsockopt(sd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) == -1))
+    // {
+    //     std::cout << "Connection failed, please, try again later...";
+    // };
     std::vector<uint8_t> buffer(PACKET_SIZE_LIMIT + 1);
 
     while (1)
@@ -106,6 +106,17 @@ void receive_message(int sd)
         {
             std::cout << "Disconnection succesfull! GL!" << std::endl;
             return;
+        }
+
+        if (restored->status == Type::PING)
+        {
+            Packet p = createPacket(Type::PONG, "");
+            auto stored = serialize(p);
+            if (sendto(sd, stored.data(), stored.size(), 0,
+                       (struct sockaddr *)&sender, sender_len) == -1)
+            {
+                err(EXIT_FAILURE, "fail while sendto");
+            };
         }
     }
 }
