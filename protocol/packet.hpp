@@ -15,7 +15,8 @@ enum class Type : uint8_t
     MESSAGE = 2,
     DISCONNECT = 3,
     DISCONNECTED = 4,
-    PING = 5
+    PING = 5,
+    PONG = 6
 };
 
 struct Packet

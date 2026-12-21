@@ -47,6 +47,9 @@ std::optional<Packet> deserialize(const std::vector<uint8_t> &data)
     case Type::PING:
         p.status = Type::PING;
         break;
+    case Type::PONG:
+        p.status = Type::PONG;
+        break;
     default:
         return std::nullopt;
     }
