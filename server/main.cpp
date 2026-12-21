@@ -18,6 +18,32 @@ bool operator==(const sockaddr_in &a, const sockaddr_in &b)
 
 struct timeval tv{.tv_sec = 5, .tv_usec = 0};
 
+void ping(int sd, sockaddr_in client)
+{
+    Packet p;
+    p.status = Type::PING;
+    auto stored = serialize(p);
+    if ((sendto(sd, stored.data(), stored.size(), 0,
+                (const struct sockaddr *)&client, sizeof(client))) == -1)
+    {
+        warn("message not sended...");
+    };
+    char adr[INET_ADDRSTRLEN]{};
+    if ((inet_ntop(AF_INET, (const void *)&(client.sin_addr), adr,
+                   sizeof(adr))) == NULL)
+    {
+        std::cout << "error while translate addr.";
+        return;
+    };
+    uint16_t port = ntohs(client.sin_port);
+    std::cout << "[PING] " << adr << ":" << port << std::endl;
+    // if ((setsockopt(sd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) == -1))
+    // {
+    //     std::cout << "Ping with" << client.sin_addr.s_addr
+    //               << "failed, try again " << std::endl;
+    // };
+}
+
 void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
                   std::vector<sockaddr_in> &clients)
 {
