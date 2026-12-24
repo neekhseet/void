@@ -6,7 +6,9 @@
 #include <err.h>
 #include <iostream>
 #include <netinet/in.h>
+#include <poll.h>
 #include <string>
+#include <sys/poll.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -201,28 +203,40 @@ void receive(int sd)
     sockaddr_in src{};
     socklen_t src_len{};
     std::vector<Client> clients{};
+    pollfd pfd{};
+    pfd.fd = sd;
+    pfd.events = POLLIN;
     while (1)
     {
-        ssize_t recv_bytes{};
-        src_len = sizeof(src);
-        if ((recv_bytes = recvfrom(sd, buffer.data(), buffer.size(), 0,
-                                   (struct sockaddr *)&src, &src_len)) == -1)
+        int ret = poll(&pfd, 1, 1000);
+        if (ret == -1)
+            err(EXIT_FAILURE, "error while polling xdd");
+        if (ret > 0 && (pfd.revents & POLLIN))
         {
-            err(EXIT_FAILURE, "fail while receive");
-        }
-        if (recv_bytes >= 1)
-        {
-            std::vector<unsigned char> payload(buffer.begin(),
-                                               buffer.begin() + recv_bytes);
-
-            auto restored = deserialize(payload);
-
-            if (!restored)
+            ssize_t recv_bytes{};
+            src_len = sizeof(src);
+            if ((recv_bytes = recvfrom(sd, buffer.data(), buffer.size(), 0,
+                                       (struct sockaddr *)&src, &src_len)) ==
+                -1)
             {
-                continue;
+                err(EXIT_FAILURE, "fail while receive");
             }
-            handlePacket(sd, *restored, src, clients);
+            if (recv_bytes >= 1)
+            {
+                std::vector<unsigned char> payload(buffer.begin(),
+                                                   buffer.begin() + recv_bytes);
+
+                auto restored = deserialize(payload);
+
+                if (!restored)
+                {
+                    continue;
+                }
+                handlePacket(sd, *restored, src, clients);
+            }
         }
+
+        heartbeat(sd, clients);
     }
 }
 
