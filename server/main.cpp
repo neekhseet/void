@@ -58,16 +58,24 @@ void ping(int sd, Client &client)
     std::cout << "[PING] " << adr << ":" << port << std::endl;
 }
 
-void heartbeat(int sd, Client &client)
+void heartbeat(int sd, std::vector<Client> &clients)
 {
-    while (1)
+    auto now = std::chrono::steady_clock::now();
+
+    for (auto client = clients.begin(); client != clients.end();)
     {
-        auto now = std::chrono::steady_clock::now();
-        if (now - client.lastPing >= std::chrono::seconds(5) &&
-            client.awaitingPong == false)
+        if (!client->awaitingPong &&
+            now - client->lastPing >= std::chrono::seconds(5))
         {
-            ping(sd, client);
+            ping(sd, *client);
         }
+        else if (client->awaitingPong &&
+                 (now - client->lastPing >= std::chrono::seconds(15)))
+        {
+            clients.erase(client);
+            continue;
+        }
+        ++client;
     }
 }
 
