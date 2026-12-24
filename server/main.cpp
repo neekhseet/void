@@ -74,7 +74,7 @@ void heartbeat(int sd, std::vector<Client> &clients)
         else if (client->awaitingPong &&
                  (now - client->lastPing >= std::chrono::seconds(15)))
         {
-            clients.erase(client);
+            client = clients.erase(client);
             continue;
         }
         ++client;
