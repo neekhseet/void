@@ -1,6 +1,7 @@
 #include "../protocol/packet.hpp"
 #include <algorithm>
 #include <arpa/inet.h>
+#include <chrono>
 #include <cstdlib>
 #include <err.h>
 #include <iostream>
@@ -11,14 +12,29 @@
 #include <unistd.h>
 #include <vector>
 
-bool operator==(const sockaddr_in &a, const sockaddr_in &b)
+struct Client
 {
-    return a.sin_port == b.sin_port && a.sin_addr.s_addr == b.sin_addr.s_addr;
+    sockaddr_in addr;
+    std::chrono::steady_clock::time_point lastPing;
+    std::chrono::steady_clock::time_point lastPong;
+    bool awaitingPong = false;
+};
+
+bool operator==(Client &a, Client &b)
+{
+    return a.addr.sin_port == b.addr.sin_port &&
+           a.addr.sin_addr.s_addr == b.addr.sin_addr.s_addr;
+}
+
+bool operator==(const Client &a, const sockaddr_in &b)
+{
+    return a.addr.sin_port == b.sin_port &&
+           a.addr.sin_addr.s_addr == b.sin_addr.s_addr;
 }
 
 struct timeval tv{.tv_sec = 5, .tv_usec = 0};
 
-void ping(int sd, sockaddr_in client)
+void ping(int sd, Client &client)
 {
     Packet p;
     p.status = Type::PING;
@@ -29,13 +45,13 @@ void ping(int sd, sockaddr_in client)
         warn("message not sended...");
     };
     char adr[INET_ADDRSTRLEN]{};
-    if ((inet_ntop(AF_INET, (const void *)&(client.sin_addr), adr,
+    if ((inet_ntop(AF_INET, (const void *)&(client.addr.sin_addr), adr,
                    sizeof(adr))) == NULL)
     {
         std::cout << "error while translate addr.";
         return;
     };
-    uint16_t port = ntohs(client.sin_port);
+    uint16_t port = ntohs(client.addr.sin_port);
     std::cout << "[PING] " << adr << ":" << port << std::endl;
     // if ((setsockopt(sd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) == -1))
     // {
@@ -45,7 +61,7 @@ void ping(int sd, sockaddr_in client)
 }
 
 void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
-                  std::vector<sockaddr_in> &clients)
+                  std::vector<Client> &clients)
 {
     switch (p.status)
     {
@@ -74,10 +90,12 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
         {
             return;
         }
-        clients.push_back(src);
+        Client client;
+        client.addr = src;
+        clients.push_back(client);
+        ping(sd, clients.back());
         std::cout << "[CONNECT] " << adr << ":" << port
                   << " successfull connected!" << std::endl;
-        ping(sd, src);
         break;
     }
     case Type::CONNECTED:
@@ -95,8 +113,8 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
             if (!(client == src))
             {
                 if ((sendto(sd, stored.data(), stored.size(), 0,
-                            (const struct sockaddr *)&client,
-                            sizeof(client))) == -1)
+                            (const struct sockaddr *)&client.addr,
+                            sizeof(client.addr))) == -1)
                 {
                     warn("message not sended...");
                 };
@@ -156,7 +174,7 @@ void receive(int sd)
     std::vector<uint8_t> buffer(PACKET_SIZE_LIMIT + 1);
     sockaddr_in src{};
     socklen_t src_len{};
-    std::vector<sockaddr_in> clients{};
+    std::vector<Client> clients{};
     while (1)
     {
         ssize_t recv_bytes{};
