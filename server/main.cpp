@@ -32,8 +32,6 @@ bool operator==(const Client &a, const sockaddr_in &b)
            a.addr.sin_addr.s_addr == b.sin_addr.s_addr;
 }
 
-struct timeval tv{.tv_sec = 5, .tv_usec = 0};
-
 void ping(int sd, Client &client)
 {
     Packet p;
@@ -47,6 +45,7 @@ void ping(int sd, Client &client)
     };
 
     client.awaitingPong = true;
+    client.lastPing = std::chrono::steady_clock::now();
 
     char adr[INET_ADDRSTRLEN]{};
     if ((inet_ntop(AF_INET, (const void *)&(client.addr.sin_addr), adr,
@@ -57,11 +56,19 @@ void ping(int sd, Client &client)
     };
     uint16_t port = ntohs(client.addr.sin_port);
     std::cout << "[PING] " << adr << ":" << port << std::endl;
-    // if ((setsockopt(sd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) == -1))
-    // {
-    //     std::cout << "Ping with" << client.sin_addr.s_addr
-    //               << "failed, try again " << std::endl;
-    // };
+}
+
+void heartbeat(int sd, Client &client)
+{
+    while (1)
+    {
+        auto now = std::chrono::steady_clock::now();
+        if (now - client.lastPing >= std::chrono::seconds(5) &&
+            client.awaitingPong == false)
+        {
+            ping(sd, client);
+        }
+    }
 }
 
 void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
@@ -167,9 +174,12 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
             return;
         };
         auto it = find(clients.begin(), clients.end(), src);
+
         if (it == clients.end())
             return;
+
         it->awaitingPong = false;
+        it->lastPong = std::chrono::steady_clock::now();
         uint16_t port = ntohs(src.sin_port);
         std::cout << "[PONG] " << adr << ":" << port << std::endl;
         break;
