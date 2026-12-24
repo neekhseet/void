@@ -40,10 +40,14 @@ void ping(int sd, Client &client)
     p.status = Type::PING;
     auto stored = serialize(p);
     if ((sendto(sd, stored.data(), stored.size(), 0,
-                (const struct sockaddr *)&client, sizeof(client))) == -1)
+                (const struct sockaddr *)&client.addr, sizeof(client.addr))) ==
+        -1)
     {
         warn("message not sended...");
     };
+
+    client.awaitingPong = true;
+
     char adr[INET_ADDRSTRLEN]{};
     if ((inet_ntop(AF_INET, (const void *)&(client.addr.sin_addr), adr,
                    sizeof(adr))) == NULL)
@@ -93,9 +97,9 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
         Client client;
         client.addr = src;
         clients.push_back(client);
-        ping(sd, clients.back());
         std::cout << "[CONNECT] " << adr << ":" << port
                   << " successfull connected!" << std::endl;
+        ping(sd, clients.back());
         break;
     }
     case Type::CONNECTED:
@@ -162,6 +166,10 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
             std::cout << "error while translate addr.";
             return;
         };
+        auto it = find(clients.begin(), clients.end(), src);
+        if (it == clients.end())
+            return;
+        it->awaitingPong = false;
         uint16_t port = ntohs(src.sin_port);
         std::cout << "[PONG] " << adr << ":" << port << std::endl;
         break;
