@@ -229,11 +229,10 @@ void receive(int sd)
 
                 auto restored = deserialize(payload);
 
-                if (!restored)
+                if (restored)
                 {
-                    continue;
+                    handlePacket(sd, *restored, src, clients);
                 }
-                handlePacket(sd, *restored, src, clients);
             }
         }
 
