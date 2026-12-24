@@ -44,6 +44,7 @@ void ping(int sd, Client &client)
         -1)
     {
         warn("message not sended...");
+        return;
     };
 
     client.awaitingPong = true;
