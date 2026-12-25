@@ -1,3 +1,4 @@
+#include "../generators/id.hpp"
 #include "../protocol/packet.hpp"
 #include <algorithm>
 #include <arpa/inet.h>
@@ -7,28 +8,12 @@
 #include <iostream>
 #include <netinet/in.h>
 #include <poll.h>
-#include <random>
 #include <string>
 #include <sys/poll.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
 #include <vector>
-
-std::string random_id(std::size_t length = 16)
-{
-    static constexpr char chars[] =
-        "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-
-    static std::mt19937 gen(std::random_device{}());
-    std::uniform_int_distribution<std::size_t> pick(0, sizeof(chars) - 2);
-
-    std::string id;
-    id.reserve(length);
-    while (length--)
-        id += chars[pick(gen)];
-    return id;
-}
 
 struct Client
 {
@@ -40,6 +25,16 @@ struct Client
         std::chrono::steady_clock::now();
     std::string lastPingID{};
     bool awaitingPong = false;
+};
+
+int send(int sd, std::vector<uint8_t> data, sockaddr_in dest)
+{
+    if ((sendto(sd, data.data(), data.size(), 0, (const struct sockaddr *)&dest,
+                sizeof(dest))) == -1)
+    {
+        return -1;
+    };
+    return 1;
 };
 
 bool operator==(Client &a, Client &b)
@@ -56,7 +51,7 @@ bool operator==(const Client &a, const sockaddr_in &b)
 
 void ping(int sd, Client &client)
 {
-    std::string id = random_id();
+    std::string id = random_id(16);
     Packet p = createPacket(Type::PING, id);
     auto stored = serialize(p);
     if ((sendto(sd, stored.data(), stored.size(), 0,
@@ -133,8 +128,12 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
         std::cout << "[CONNECT] " << adr << ":" << port << std::endl;
         Packet p = createPacket(Type::CONNECTED, "Succesfull connected!");
         std::vector<uint8_t> serialized = serialize(p);
-        if (sendto(sd, serialized.data(), serialized.size(), 0,
-                   (struct sockaddr *)&src, sizeof(src)) == -1)
+        // if (sendto(sd, serialized.data(), serialized.size(), 0,
+        //            (struct sockaddr *)&src, sizeof(src)) == -1)
+        // {
+        //     warn("error while sending connected status back");
+        // }
+        if (send(sd, serialized, src) == -1)
         {
             warn("error while sending connected status back");
         }
@@ -166,13 +165,18 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
         {
             if (!(client == src))
             {
-                if ((sendto(sd, stored.data(), stored.size(), 0,
-                            (const struct sockaddr *)&client.addr,
-                            sizeof(client.addr))) == -1)
+                // if ((sendto(sd, stored.data(), stored.size(), 0,
+                //             (const struct sockaddr *)&client.addr,
+                //             sizeof(client.addr))) == -1)
+                // {
+                //     warn("message not sended...");
+                //     break;
+                // };
+                if (send(sd, stored, client.addr) == -1)
                 {
                     warn("message not sended...");
                     break;
-                };
+                }
             }
         }
         Packet sended = createPacket(Type::SENDED, "");
