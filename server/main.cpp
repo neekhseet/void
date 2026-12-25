@@ -75,6 +75,16 @@ void heartbeat(int sd, std::vector<Client> &clients)
         else if (client->awaitingPong &&
                  (now - client->lastPing >= std::chrono::seconds(15)))
         {
+            char adr[INET_ADDRSTRLEN]{};
+            if ((inet_ntop(AF_INET, (const void *)&(client->addr.sin_addr), adr,
+                           sizeof(adr))) == NULL)
+            {
+                std::cout << "error while translate addr.";
+                return;
+            };
+            uint16_t port = ntohs(client->addr.sin_port);
+            std::cout << "[DISCONNECTED] Have no PONG from " << adr << ":"
+                      << port << std::endl;
             client = clients.erase(client);
             continue;
         }
@@ -209,6 +219,7 @@ void receive(int sd)
     pfd.events = POLLIN;
     while (1)
     {
+        // todo: add error handling for poll
         int ret = poll(&pfd, 1, 1000);
         if (ret == -1)
             err(EXIT_FAILURE, "error while polling xdd");
