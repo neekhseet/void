@@ -7,6 +7,7 @@
 #include <iostream>
 #include <netinet/in.h>
 #include <poll.h>
+#include <random>
 #include <string>
 #include <sys/poll.h>
 #include <sys/socket.h>
@@ -14,11 +15,30 @@
 #include <unistd.h>
 #include <vector>
 
+std::string random_id(std::size_t length = 16)
+{
+    static constexpr char chars[] =
+        "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+    static std::mt19937 gen(std::random_device{}());
+    std::uniform_int_distribution<std::size_t> pick(0, sizeof(chars) - 2);
+
+    std::string id;
+    id.reserve(length);
+    while (length--)
+        id += chars[pick(gen)];
+    return id;
+}
+
 struct Client
 {
     sockaddr_in addr;
-    std::chrono::steady_clock::time_point lastPing;
-    std::chrono::steady_clock::time_point lastPong;
+    std::chrono::steady_clock::time_point lastPing =
+        std::chrono::steady_clock::now();
+    ;
+    std::chrono::steady_clock::time_point lastPong =
+        std::chrono::steady_clock::now();
+    std::string lastPingID{};
     bool awaitingPong = false;
 };
 
@@ -36,8 +56,8 @@ bool operator==(const Client &a, const sockaddr_in &b)
 
 void ping(int sd, Client &client)
 {
-    Packet p;
-    p.status = Type::PING;
+    std::string id = random_id();
+    Packet p = createPacket(Type::PING, id);
     auto stored = serialize(p);
     if ((sendto(sd, stored.data(), stored.size(), 0,
                 (const struct sockaddr *)&client.addr, sizeof(client.addr))) ==
@@ -49,6 +69,7 @@ void ping(int sd, Client &client)
 
     client.awaitingPong = true;
     client.lastPing = std::chrono::steady_clock::now();
+    client.lastPingID = id;
 
     char adr[INET_ADDRSTRLEN]{};
     if ((inet_ntop(AF_INET, (const void *)&(client.addr.sin_addr), adr,
