@@ -171,9 +171,22 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
                             sizeof(client.addr))) == -1)
                 {
                     warn("message not sended...");
+                    break;
                 };
             }
         }
+        Packet sended = createPacket(Type::SENDED, "");
+        auto backStored = serialize(sended);
+        if ((sendto(sd, backStored.data(), backStored.size(), 0,
+                    (const struct sockaddr *)&src, sizeof(src))) == -1)
+        {
+            warn("message back not sended...");
+            break;
+        }
+        else
+        {
+            warn("message back successfull sended");
+        };
         break;
     }
 
@@ -230,6 +243,11 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
         uint16_t port = ntohs(src.sin_port);
         std::cout << "[PONG] From " << adr << ":" << port << " with id: " << id
                   << std::endl;
+        break;
+    }
+    case Type::SENDED:
+    {
+        std::cout << "sended" << std::endl;
         break;
     }
     }
