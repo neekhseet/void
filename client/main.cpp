@@ -74,6 +74,7 @@ void receive_message(int sd)
     socklen_t sender_len = sizeof(sender);
     while (1)
     {
+
         ssize_t recv_bytes{};
         if ((recv_bytes = recvfrom(sd, buff.data(), buff.size(), 0,
                                    (struct sockaddr *)&sender, &sender_len)) ==
@@ -132,6 +133,11 @@ void receive_message(int sd)
         case Type::PONG:
         {
             std::cout << "message of some type is here" << std::endl;
+            break;
+        }
+        case Type::SENDED:
+        {
+            std::cout << "sended back" << std::endl;
             break;
         }
         }
