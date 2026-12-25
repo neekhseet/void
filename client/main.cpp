@@ -110,7 +110,8 @@ void receive_message(int sd)
 
         if (restored->status == Type::PING)
         {
-            Packet p = createPacket(Type::PONG, "");
+            std::string id(restored->bytes.begin(), restored->bytes.end());
+            Packet p = createPacket(Type::PONG, id);
             auto stored = serialize(p);
             if (sendto(sd, stored.data(), stored.size(), 0,
                        (struct sockaddr *)&sender, sender_len) == -1)
