@@ -12,11 +12,6 @@
 #include <thread>
 #include <unistd.h>
 
-struct timeval tv{
-    .tv_sec = 5,
-    .tv_usec = 0,
-};
-
 void connect_server(int sd, const sockaddr_in server)
 {
     sockaddr_in sender{};
@@ -29,10 +24,7 @@ void connect_server(int sd, const sockaddr_in server)
     {
         err(EXIT_FAILURE, "fail while connecting, cant send request");
     };
-    // if ((setsockopt(sd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) == -1))
-    // {
-    //     std::cout << "Connection failed, please, try again later...";
-    // };
+
     std::vector<uint8_t> buffer(PACKET_SIZE_LIMIT + 1);
 
     while (1)
@@ -96,19 +88,36 @@ void receive_message(int sd)
         {
             continue;
         }
-        if (restored->status == Type::MESSAGE)
+        switch (restored->status)
+        {
+        case Type::CONNECT:
+        {
+            std::cout << "message of some type is here" << std::endl;
+            break;
+        }
+        case Type::CONNECTED:
+        {
+            std::cout << "message of some type is here" << std::endl;
+            break;
+        }
+        case Type::MESSAGE:
         {
             std::string message(restored->bytes.begin(), restored->bytes.end());
             std::cout << "\r\033[2K"
                       << "another pc: " << message << "\n>: " << std::flush;
         }
-        if (restored->status == Type::DISCONNECTED)
+        case Type::DISCONNECT:
+        {
+            std::cout << "message of some type is here" << std::endl;
+            break;
+        }
+        case Type::DISCONNECTED:
         {
             std::cout << "Disconnection succesfull! GL!" << std::endl;
             return;
+            break;
         }
-
-        if (restored->status == Type::PING)
+        case Type::PING:
         {
             std::string id(restored->bytes.begin(), restored->bytes.end());
             Packet p = createPacket(Type::PONG, id);
@@ -118,6 +127,13 @@ void receive_message(int sd)
             {
                 err(EXIT_FAILURE, "fail while sendto");
             };
+            break;
+        }
+        case Type::PONG:
+        {
+            std::cout << "message of some type is here" << std::endl;
+            break;
+        }
         }
     }
 }
@@ -131,7 +147,6 @@ int main(int argc, char **argv)
     if (sd == -1)
         err(EXIT_FAILURE, "create socket error");
 
-    // our ip
     struct sockaddr_in sa;
     memset(&sa, 0, sizeof(sa));
 
@@ -151,7 +166,6 @@ int main(int argc, char **argv)
         close(sd);
     }
 
-    // friend ip
     struct sockaddr_in dest_sa;
     memset(&dest_sa, 0, sizeof(dest_sa));
 
