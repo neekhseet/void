@@ -79,7 +79,8 @@ void ping(int sd, Client &client)
         return;
     };
     uint16_t port = ntohs(client.addr.sin_port);
-    std::cout << "[PING] " << adr << ":" << port << std::endl;
+    std::cout << "[PING] To " << adr << ":" << port << " with id: " << id
+              << std::endl;
 }
 
 void heartbeat(int sd, std::vector<Client> &clients)
@@ -219,11 +220,16 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
 
         if (it == clients.end())
             return;
-
+        std::string id(p.bytes.begin(), p.bytes.end());
+        if (it->lastPingID != id)
+        {
+            return;
+        }
         it->awaitingPong = false;
         it->lastPong = std::chrono::steady_clock::now();
         uint16_t port = ntohs(src.sin_port);
-        std::cout << "[PONG] " << adr << ":" << port << std::endl;
+        std::cout << "[PONG] From " << adr << ":" << port << " with id: " << id
+                  << std::endl;
         break;
     }
     }
