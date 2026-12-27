@@ -50,8 +50,9 @@ std::optional<TranslatedAddres> translateAddress(sockaddr_in addr)
 
 int send(int sd, Packet packet, sockaddr_in dest)
 {
-    if ((sendto(sd, data.data(), data.size(), 0, (const struct sockaddr *)&dest,
-                sizeof(dest))) == -1)
+    auto serialized = serialize(packet);
+    if ((sendto(sd, serialized.data(), serialized.size(), 0,
+                (const struct sockaddr *)&dest, sizeof(dest))) == -1)
     {
         return -1;
     };
