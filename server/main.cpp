@@ -122,6 +122,36 @@ void heartbeat(int sd, std::vector<ClientSession> &clients)
     }
 }
 
+void handleConnect(int sd, const sockaddr_in src,
+                   std::vector<ClientSession> &clients)
+{
+    auto translatedAddress = translateAddress(src);
+    if (translatedAddress == std::nullopt)
+    {
+        warn("error translating address");
+    }
+    std::cout << "[CONNECT] " << translatedAddress->addr << ":"
+              << translatedAddress->port << std::endl;
+    Packet p = createPacket(Type::CONNECTED, "Succesfull connected!");
+    if (send(sd, p, src) == -1)
+    {
+        warn("error while sending connected status back");
+    }
+    bool exists =
+        std::find(clients.begin(), clients.end(), src) != clients.end();
+    if (exists)
+    {
+        return;
+    }
+    ClientSession client;
+    client.addr = src;
+    clients.push_back(client);
+    std::cout << "[CONNECT] " << translatedAddress->addr << ":"
+              << translatedAddress->port << " successfull connected!"
+              << std::endl;
+    ping(sd, clients.back());
+}
+
 void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
                   std::vector<ClientSession> &clients)
 {
@@ -130,36 +160,37 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
     case Type::CONNECT:
     {
 
-        auto translatedAddress = translateAddress(src);
-        if (translatedAddress == std::nullopt)
-        {
-            warn("error translating address");
-        }
-        std::cout << "[CONNECT] " << translatedAddress->addr << ":"
-                  << translatedAddress->port << std::endl;
-        Packet p = createPacket(Type::CONNECTED, "Succesfull connected!");
-        // if (sendto(sd, serialized.data(), serialized.size(), 0,
-        //            (struct sockaddr *)&src, sizeof(src)) == -1)
+        // auto translatedAddress = translateAddress(src);
+        // if (translatedAddress == std::nullopt)
+        // {
+        //     warn("error translating address");
+        // }
+        // std::cout << "[CONNECT] " << translatedAddress->addr << ":"
+        //           << translatedAddress->port << std::endl;
+        // Packet p = createPacket(Type::CONNECTED, "Succesfull connected!");
+        // // if (sendto(sd, serialized.data(), serialized.size(), 0,
+        // //            (struct sockaddr *)&src, sizeof(src)) == -1)
+        // // {
+        // //     warn("error while sending connected status back");
+        // // }
+        // if (send(sd, p, src) == -1)
         // {
         //     warn("error while sending connected status back");
         // }
-        if (send(sd, p, src) == -1)
-        {
-            warn("error while sending connected status back");
-        }
-        bool exists =
-            std::find(clients.begin(), clients.end(), src) != clients.end();
-        if (exists)
-        {
-            return;
-        }
-        ClientSession client;
-        client.addr = src;
-        clients.push_back(client);
-        std::cout << "[CONNECT] " << translatedAddress->addr << ":"
-                  << translatedAddress->port << " successfull connected!"
-                  << std::endl;
-        ping(sd, clients.back());
+        // bool exists =
+        //     std::find(clients.begin(), clients.end(), src) != clients.end();
+        // if (exists)
+        // {
+        //     return;
+        // }
+        // ClientSession client;
+        // client.addr = src;
+        // clients.push_back(client);
+        // std::cout << "[CONNECT] " << translatedAddress->addr << ":"
+        //           << translatedAddress->port << " successfull connected!"
+        //           << std::endl;
+        // ping(sd, clients.back());
+        handleConnect(sd, src, clients);
         break;
     }
     case Type::CONNECTED:
