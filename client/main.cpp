@@ -67,6 +67,66 @@ void connect_server(int sd, const sockaddr_in server)
     return;
 };
 
+void handleMessage(Packet p)
+{
+    std::string message(p.bytes.begin(), p.bytes.end());
+    std::cout << "\r\033[2K"
+              << "another pc: " << message << "\n>: " << std::flush;
+}
+
+void handlePing(int sd, Packet p, const sockaddr_in src)
+{
+    std::string id(p.bytes.begin(), p.bytes.end());
+    Packet pong = createPacket(Type::PONG, id);
+    auto stored = serialize(p);
+    if (sendto(sd, stored.data(), stored.size(), 0, (struct sockaddr *)&src,
+               sizeof(src)) == -1)
+    {
+        err(EXIT_FAILURE, "fail while sendto");
+    };
+}
+
+void handlePacket(int sd, const Packet &p, const sockaddr_in &src)
+{
+    switch (p.status)
+    {
+    case Type::CONNECT:
+    {
+        break;
+    }
+    case Type::CONNECTED:
+    {
+        break;
+    }
+    case Type::MESSAGE:
+    {
+        handleMessage(p);
+        break;
+    }
+    case Type::DISCONNECT:
+    {
+        break;
+    }
+    case Type::DISCONNECTED:
+    {
+        break;
+    }
+    case Type::PING:
+    {
+        handlePing(sd, p, src);
+        break;
+    }
+    case Type::PONG:
+    {
+        break;
+    }
+    case Type::SENDED:
+    {
+        break;
+    }
+    }
+}
+
 void receive_message(int sd)
 {
     std::vector<uint8_t> buff(PACKET_SIZE_LIMIT + 1);
@@ -74,7 +134,6 @@ void receive_message(int sd)
     socklen_t sender_len = sizeof(sender);
     while (1)
     {
-
         ssize_t recv_bytes{};
         if ((recv_bytes = recvfrom(sd, buff.data(), buff.size(), 0,
                                    (struct sockaddr *)&sender, &sender_len)) ==
@@ -85,61 +144,9 @@ void receive_message(int sd)
         std::vector<uint8_t> payload(buff.begin(), buff.begin() + recv_bytes);
 
         auto restored = deserialize(payload);
-        if (!restored)
+        if (restored)
         {
-            continue;
-        }
-        switch (restored->status)
-        {
-        case Type::CONNECT:
-        {
-            std::cout << "message of some type is here" << std::endl;
-            break;
-        }
-        case Type::CONNECTED:
-        {
-            std::cout << "message of some type is here" << std::endl;
-            break;
-        }
-        case Type::MESSAGE:
-        {
-            std::string message(restored->bytes.begin(), restored->bytes.end());
-            std::cout << "\r\033[2K"
-                      << "another pc: " << message << "\n>: " << std::flush;
-        }
-        case Type::DISCONNECT:
-        {
-            std::cout << "message of some type is here" << std::endl;
-            break;
-        }
-        case Type::DISCONNECTED:
-        {
-            std::cout << "Disconnection succesfull! GL!" << std::endl;
-            return;
-            break;
-        }
-        case Type::PING:
-        {
-            std::string id(restored->bytes.begin(), restored->bytes.end());
-            Packet p = createPacket(Type::PONG, id);
-            auto stored = serialize(p);
-            if (sendto(sd, stored.data(), stored.size(), 0,
-                       (struct sockaddr *)&sender, sender_len) == -1)
-            {
-                err(EXIT_FAILURE, "fail while sendto");
-            };
-            break;
-        }
-        case Type::PONG:
-        {
-            std::cout << "message of some type is here" << std::endl;
-            break;
-        }
-        case Type::SENDED:
-        {
-            std::cout << "sended back" << std::endl;
-            break;
-        }
+            handlePacket(sd, *restored, sender);
         }
     }
 }
