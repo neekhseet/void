@@ -76,13 +76,11 @@ void ping(int sd, Client &client)
     std::string id = random_id(16);
     Packet p = createPacket(Type::PING, id);
     auto stored = serialize(p);
-    if ((sendto(sd, stored.data(), stored.size(), 0,
-                (const struct sockaddr *)&client.addr, sizeof(client.addr))) ==
-        -1)
+    if (send(sd, p, client.addr) == -1)
     {
-        warn("message not sended...");
+        warn("error while send ping");
         return;
-    };
+    }
 
     client.awaitingPong = true;
     client.lastPing = std::chrono::steady_clock::now();
@@ -187,26 +185,17 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
         {
             if (!(client == src))
             {
-                // if ((sendto(sd, stored.data(), stored.size(), 0,
-                //             (const struct sockaddr *)&client.addr,
-                //             sizeof(client.addr))) == -1)
-                // {
-                //     warn("message not sended...");
-                //     break;
-                // };
-                if (send(sd, stored, client.addr) == -1)
+                if (send(sd, p, client.addr) == -1)
                 {
-                    warn("message not sended...");
+                    warn("message not sended");
                     break;
                 }
             }
         }
         Packet sended = createPacket(Type::SENDED, "");
-        auto backStored = serialize(sended);
-        if ((sendto(sd, backStored.data(), backStored.size(), 0,
-                    (const struct sockaddr *)&src, sizeof(src))) == -1)
+        if (send(sd, p, src) == -1)
         {
-            warn("message back not sended...");
+            warn("message back not sended");
             break;
         }
         else
@@ -220,12 +209,10 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
     {
         std::cout << "DISCONNECT" << std::endl;
         Packet p = createPacket(Type::DISCONNECTED, "Disconnect connected!");
-        std::vector<uint8_t> serialized = serialize(p);
-        if (sendto(sd, serialized.data(), serialized.size(), 0,
-                   (struct sockaddr *)&src, sizeof(src)) == -1)
+        if (send(sd, p, src) == -1)
         {
             warn("error while sending disconnected status back");
-        }
+        };
         auto it = std::find(clients.begin(), clients.end(), src);
         if (it == clients.end())
         {
