@@ -200,6 +200,30 @@ void handleDisconnect(int sd, const sockaddr_in src,
     clients.erase(it);
 }
 
+void handlePong(std::vector<ClientSession> &clients, const sockaddr_in src,
+                Packet p)
+{
+
+    auto it = find(clients.begin(), clients.end(), src);
+
+    if (it == clients.end())
+        return;
+    std::string id(p.bytes.begin(), p.bytes.end());
+    if (it->lastPingID != id)
+    {
+        return;
+    }
+    it->awaitingPong = false;
+    it->lastPong = std::chrono::steady_clock::now();
+    auto translatedAddress = translateAddress(src);
+    if (translatedAddress == std::nullopt)
+    {
+        warn("error translating address");
+    }
+    std::cout << "[PONG] From " << translatedAddress->addr << ":"
+              << translatedAddress->port << " with id: " << id << std::endl;
+}
+
 void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
                   std::vector<ClientSession> &clients)
 {
