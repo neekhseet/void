@@ -231,70 +231,13 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
     {
     case Type::CONNECT:
     {
-
-        // auto translatedAddress = translateAddress(src);
-        // if (translatedAddress == std::nullopt)
-        // {
-        //     warn("error translating address");
-        // }
-        // std::cout << "[CONNECT] " << translatedAddress->addr << ":"
-        //           << translatedAddress->port << std::endl;
-        // Packet p = createPacket(Type::CONNECTED, "Succesfull connected!");
-        // // if (sendto(sd, serialized.data(), serialized.size(), 0,
-        // //            (struct sockaddr *)&src, sizeof(src)) == -1)
-        // // {
-        // //     warn("error while sending connected status back");
-        // // }
-        // if (send(sd, p, src) == -1)
-        // {
-        //     warn("error while sending connected status back");
-        // }
-        // bool exists =
-        //     std::find(clients.begin(), clients.end(), src) != clients.end();
-        // if (exists)
-        // {
-        //     return;
-        // }
-        // ClientSession client;
-        // client.addr = src;
-        // clients.push_back(client);
-        // std::cout << "[CONNECT] " << translatedAddress->addr << ":"
-        //           << translatedAddress->port << " successfull connected!"
-        //           << std::endl;
-        // ping(sd, clients.back());
         handleConnect(sd, src, clients);
         break;
     }
     case Type::CONNECTED:
-        std::cout << "CONNECTED" << std::endl;
         break;
     case Type::MESSAGE:
     {
-        // bool exists =
-        //     std::find(clients.begin(), clients.end(), src) != clients.end();
-        // if (!exists)
-        //     return;
-        // for (const auto &client : clients)
-        // {
-        //     if (!(client == src))
-        //     {
-        //         if (send(sd, p, client.addr) == -1)
-        //         {
-        //             warn("message not sended");
-        //             break;
-        //         }
-        //     }
-        // }
-        // Packet sended = createPacket(Type::SENDED, "");
-        // if (send(sd, p, src) == -1)
-        // {
-        //     warn("message back not sended");
-        //     break;
-        // }
-        // else
-        // {
-        //     warn("message back successfull sended");
-        // };
         handleMessage(sd, src, clients, p);
         break;
     }
@@ -306,7 +249,6 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
     }
     case Type::DISCONNECTED:
     {
-        std::cout << "DISCONNECTED" << std::endl;
         break;
     }
 
@@ -317,29 +259,11 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
     }
     case Type::PONG:
     {
-        auto it = find(clients.begin(), clients.end(), src);
-
-        if (it == clients.end())
-            return;
-        std::string id(p.bytes.begin(), p.bytes.end());
-        if (it->lastPingID != id)
-        {
-            return;
-        }
-        it->awaitingPong = false;
-        it->lastPong = std::chrono::steady_clock::now();
-        auto translatedAddress = translateAddress(src);
-        if (translatedAddress == std::nullopt)
-        {
-            warn("error translating address");
-        }
-        std::cout << "[PONG] From " << translatedAddress->addr << ":"
-                  << translatedAddress->port << " with id: " << id << std::endl;
+        handlePong(clients, src, p);
         break;
     }
     case Type::SENDED:
     {
-        std::cout << "sended" << std::endl;
         break;
     }
     }
@@ -388,17 +312,14 @@ void receive(int sd)
     }
 }
 
-int main(int argc, char **argv)
+int create_socket(std::string addr)
 {
-    if (argc != 2)
-    {
-        err(EXIT_FAILURE, "wrong parameters");
-    }
 
     int sd = socket(AF_INET, SOCK_DGRAM, 0);
     if (sd == -1)
     {
-        err(EXIT_FAILURE, "create socket error");
+        warn("create socket error");
+        return -1;
     }
 
     struct sockaddr_in sa{};
@@ -407,10 +328,11 @@ int main(int argc, char **argv)
     sa.sin_family = AF_INET;
     sa.sin_addr.s_addr = htonl(INADDR_ANY);
 
-    int port = std::stoi(argv[1]);
+    int port = std::stoi(addr);
     if (port < 1 || port > 65535)
     {
-        err(EXIT_FAILURE, "wrong port");
+        warn("wrong port");
+        return -1;
     }
 
     sa.sin_port = htons(port);
@@ -418,9 +340,22 @@ int main(int argc, char **argv)
     int sa_bind = bind(sd, (struct sockaddr *)&sa, sa_len);
     if (sa_bind == -1)
     {
-        err(EXIT_FAILURE, "error binding");
+        warn("error binding");
+        return -1;
     }
     receive(sd);
+
     close(sd);
+
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    if (argc != 2)
+    {
+        err(EXIT_FAILURE, "wrong parameters");
+    }
+    int sock = create_socket(argv[1]);
     return 0;
 }
