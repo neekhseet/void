@@ -183,6 +183,23 @@ void handleMessage(int sd, const sockaddr_in src,
     };
 }
 
+void handleDisconnect(int sd, const sockaddr_in src,
+                      std::vector<ClientSession> &clients)
+{
+    std::cout << "DISCONNECT" << std::endl;
+    Packet p = createPacket(Type::DISCONNECTED, "Disconnect connected!");
+    if (send(sd, p, src) == -1)
+    {
+        warn("error while sending disconnected status back");
+    };
+    auto it = std::find(clients.begin(), clients.end(), src);
+    if (it == clients.end())
+    {
+        return;
+    }
+    clients.erase(it);
+}
+
 void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
                   std::vector<ClientSession> &clients)
 {
@@ -260,19 +277,7 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
 
     case Type::DISCONNECT:
     {
-        std::cout << "DISCONNECT" << std::endl;
-        Packet p = createPacket(Type::DISCONNECTED, "Disconnect connected!");
-        if (send(sd, p, src) == -1)
-        {
-            warn("error while sending disconnected status back");
-        };
-        auto it = std::find(clients.begin(), clients.end(), src);
-        if (it == clients.end())
-        {
-            return;
-        }
-        clients.erase(it);
-
+        handleDisconnect(sd, src, clients);
         break;
     }
     case Type::DISCONNECTED:
