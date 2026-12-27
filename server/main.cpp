@@ -152,6 +152,37 @@ void handleConnect(int sd, const sockaddr_in src,
     ping(sd, clients.back());
 }
 
+void handleMessage(int sd, const sockaddr_in src,
+                   const std::vector<ClientSession> &clients, Packet p)
+{
+
+    bool exists =
+        std::find(clients.begin(), clients.end(), src) != clients.end();
+    if (!exists)
+        return;
+    for (const auto &client : clients)
+    {
+        if (!(client == src))
+        {
+            if (send(sd, p, client.addr) == -1)
+            {
+                warn("message not sended");
+                break;
+            }
+        }
+    }
+    Packet sended = createPacket(Type::SENDED, "");
+    if (send(sd, p, src) == -1)
+    {
+        warn("message back not sended");
+        return;
+    }
+    else
+    {
+        warn("message back successfull sended");
+    };
+}
+
 void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
                   std::vector<ClientSession> &clients)
 {
@@ -198,31 +229,32 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
         break;
     case Type::MESSAGE:
     {
-        bool exists =
-            std::find(clients.begin(), clients.end(), src) != clients.end();
-        if (!exists)
-            return;
-        for (const auto &client : clients)
-        {
-            if (!(client == src))
-            {
-                if (send(sd, p, client.addr) == -1)
-                {
-                    warn("message not sended");
-                    break;
-                }
-            }
-        }
-        Packet sended = createPacket(Type::SENDED, "");
-        if (send(sd, p, src) == -1)
-        {
-            warn("message back not sended");
-            break;
-        }
-        else
-        {
-            warn("message back successfull sended");
-        };
+        // bool exists =
+        //     std::find(clients.begin(), clients.end(), src) != clients.end();
+        // if (!exists)
+        //     return;
+        // for (const auto &client : clients)
+        // {
+        //     if (!(client == src))
+        //     {
+        //         if (send(sd, p, client.addr) == -1)
+        //         {
+        //             warn("message not sended");
+        //             break;
+        //         }
+        //     }
+        // }
+        // Packet sended = createPacket(Type::SENDED, "");
+        // if (send(sd, p, src) == -1)
+        // {
+        //     warn("message back not sended");
+        //     break;
+        // }
+        // else
+        // {
+        //     warn("message back successfull sended");
+        // };
+        handleMessage(sd, src, clients, p);
         break;
     }
 
