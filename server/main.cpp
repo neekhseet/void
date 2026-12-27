@@ -27,7 +27,28 @@ struct Client
     bool awaitingPong = false;
 };
 
-int send(int sd, std::vector<uint8_t> data, sockaddr_in dest)
+struct TranslatedAddres
+{
+    char addr[INET_ADDRSTRLEN]{};
+    uint16_t port{};
+};
+
+std::optional<TranslatedAddres> translateAddress(sockaddr_in addr)
+{
+    TranslatedAddres translated{};
+    char adr[INET_ADDRSTRLEN]{};
+    if ((inet_ntop(AF_INET, (const void *)&(addr.sin_addr), translated.addr,
+                   sizeof(adr))) == NULL)
+    {
+        std::cout << "error while translate addr.";
+        return std::nullopt;
+    };
+    translated.port = ntohs(addr.sin_port);
+
+    return translated;
+}
+
+int send(int sd, Packet packet, sockaddr_in dest)
 {
     if ((sendto(sd, data.data(), data.size(), 0, (const struct sockaddr *)&dest,
                 sizeof(dest))) == -1)
