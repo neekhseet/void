@@ -32,3 +32,4 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
                   std::vector<sockaddr_in> &clients);
 void handlePacket(int sd, const Packet &p, const sockaddr_in &src);
 Packet createPacket(const Type t, std::string payload);
+int send(int sd, Packet packet, sockaddr_in dest);

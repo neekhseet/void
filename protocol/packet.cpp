@@ -67,3 +67,14 @@ Packet createPacket(const Type t, std::string payload)
     p.bytes = bytes;
     return p;
 };
+
+int send(int sd, Packet packet, sockaddr_in dest)
+{
+    auto serialized = serialize(packet);
+    if ((sendto(sd, serialized.data(), serialized.size(), 0,
+                (const struct sockaddr *)&dest, sizeof(dest))) == -1)
+    {
+        return -1;
+    };
+    return 1;
+};
