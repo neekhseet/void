@@ -18,12 +18,10 @@ void connect_server(int sd, const sockaddr_in server)
     socklen_t sender_len = sizeof(sender);
     Packet p;
     p.status = Type::CONNECT;
-    auto connect_packet = serialize(p);
-    if (sendto(sd, connect_packet.data(), connect_packet.size(), 0,
-               (const struct sockaddr *)&server, sizeof(server)) == -1)
+    if (send(sd, p, server) == -1)
     {
-        err(EXIT_FAILURE, "fail while connecting, cant send request");
-    };
+        warn("fail while send message");
+    }
 
     std::vector<uint8_t> buffer(PACKET_SIZE_LIMIT + 1);
 
@@ -78,12 +76,10 @@ void handlePing(int sd, Packet p, const sockaddr_in src)
 {
     std::string id(p.bytes.begin(), p.bytes.end());
     Packet pong = createPacket(Type::PONG, id);
-    auto stored = serialize(p);
-    if (sendto(sd, stored.data(), stored.size(), 0, (struct sockaddr *)&src,
-               sizeof(src)) == -1)
+    if (send(sd, pong, src) == -1)
     {
-        err(EXIT_FAILURE, "fail while sendto");
-    };
+        warn("fail while send message");
+    }
 }
 
 void handlePacket(int sd, const Packet &p, const sockaddr_in &src)
@@ -209,23 +205,20 @@ int main(int argc, char **argv)
             if (buff == "/exit")
             {
                 Packet p = createPacket(Type::DISCONNECT, "");
-                auto stored = serialize(p);
-                if (sendto(sd, stored.data(), stored.size(), 0,
-                           (struct sockaddr *)&dest_sa, fr_addr_len) == -1)
+                if (send(sd, p, dest_sa) == -1)
                 {
-                    err(EXIT_FAILURE, "fail while sendto");
-                };
+                    warn("fail while send message");
+                }
                 std::cout << "Send disconnect request..." << std::endl;
                 break;
             }
         };
         Packet message = createPacket(Type::MESSAGE, buff);
-        auto stored = serialize(message);
-        if (sendto(sd, stored.data(), stored.size(), 0,
-                   (struct sockaddr *)&dest_sa, fr_addr_len) == -1)
+
+        if (send(sd, message, dest_sa) == -1)
         {
-            err(EXIT_FAILURE, "fail while sendto");
-        };
+            warn("fail while send message");
+        }
     }
 
     receive_thread.join();
