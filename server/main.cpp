@@ -1,5 +1,6 @@
-#include "../generators/id.hpp"
 #include "../protocol/packet.hpp"
+#include "heartbeat/heartbeat.hpp"
+#include "translator/translator.hpp"
 #include <algorithm>
 #include <arpa/inet.h>
 #include <chrono>
@@ -16,100 +17,6 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <vector>
-
-struct ClientSession
-{
-    sockaddr_in addr;
-    std::chrono::steady_clock::time_point lastPing =
-        std::chrono::steady_clock::now();
-    ;
-    std::chrono::steady_clock::time_point lastPong =
-        std::chrono::steady_clock::now();
-    std::string lastPingID{};
-    bool awaitingPong = false;
-};
-
-struct TranslatedAddres
-{
-    char addr[INET_ADDRSTRLEN]{};
-    uint16_t port{};
-};
-
-std::optional<TranslatedAddres> translateAddress(sockaddr_in addr)
-{
-    TranslatedAddres translated{};
-    char adr[INET_ADDRSTRLEN]{};
-    if ((inet_ntop(AF_INET, (const void *)&(addr.sin_addr), translated.addr,
-                   sizeof(adr))) == NULL)
-    {
-        std::cout << "error while translate addr.";
-        return std::nullopt;
-    };
-    translated.port = ntohs(addr.sin_port);
-
-    return translated;
-}
-
-bool operator==(const ClientSession &a, const ClientSession &b)
-{
-    return a.addr.sin_port == b.addr.sin_port &&
-           a.addr.sin_addr.s_addr == b.addr.sin_addr.s_addr;
-}
-
-bool operator==(const ClientSession &a, const sockaddr_in &b)
-{
-    return a.addr.sin_port == b.sin_port &&
-           a.addr.sin_addr.s_addr == b.sin_addr.s_addr;
-}
-
-void ping(int sd, ClientSession &client)
-{
-    std::string id = random_id(16);
-    Packet p = createPacket(Type::PING, id);
-    auto stored = serialize(p);
-    if (send(sd, p, client.addr) == -1)
-    {
-        warn("error while send ping");
-        return;
-    }
-
-    client.awaitingPong = true;
-    client.lastPing = std::chrono::steady_clock::now();
-    client.lastPingID = id;
-
-    auto translatedAddress = translateAddress(client.addr);
-    std::cout << "[PING] To " << translatedAddress->addr << ":"
-              << translatedAddress->port << " with id: " << id << std::endl;
-}
-
-void heartbeat(int sd, std::vector<ClientSession> &clients)
-{
-    auto now = std::chrono::steady_clock::now();
-
-    for (auto client = clients.begin(); client != clients.end();)
-    {
-        if (!client->awaitingPong &&
-            now - client->lastPing >= std::chrono::seconds(5))
-        {
-            ping(sd, *client);
-        }
-        else if (client->awaitingPong &&
-                 (now - client->lastPing >= std::chrono::seconds(15)))
-        {
-            auto translatedAddress = translateAddress(client->addr);
-            if (translatedAddress == std::nullopt)
-            {
-                warn("error translating address");
-            }
-            std::cout << "[DISCONNECTED] Have no PONG from "
-                      << translatedAddress->addr << ":"
-                      << translatedAddress->port << std::endl;
-            client = clients.erase(client);
-            continue;
-        }
-        ++client;
-    }
-}
 
 void handleConnect(int sd, const sockaddr_in src,
                    std::vector<ClientSession> &clients)
@@ -161,7 +68,7 @@ void handleMessage(int sd, const sockaddr_in src,
         }
     }
     Packet sended = createPacket(Type::SENDED, "");
-    if (send(sd, p, src) == -1)
+    if (send(sd, sended, src) == -1)
     {
         warn("message back not sended");
         return;
@@ -208,6 +115,7 @@ void handlePong(std::vector<ClientSession> &clients, const sockaddr_in src,
     if (translatedAddress == std::nullopt)
     {
         warn("error translating address");
+        return;
     }
     std::cout << "[PONG] From " << translatedAddress->addr << ":"
               << translatedAddress->port << " with id: " << id << std::endl;
