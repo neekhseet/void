@@ -7,6 +7,6 @@ int main(int argc, char **argv)
     {
         err(EXIT_FAILURE, "wrong parameters");
     }
-    int sock = create_socket(argv[1]);
+    int v = start(argv[1]);
     return 0;
 }

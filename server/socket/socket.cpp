@@ -5,7 +5,7 @@
 #include <poll.h>
 #include <unistd.h>
 
-int create_socket(std::string addr)
+int start(std::string addr)
 {
 
     int sd = socket(AF_INET, SOCK_DGRAM, 0);
