@@ -1,6 +1,7 @@
 #include "receiver.hpp"
 #include "../../protocol/packet.hpp"
-#include "../handlers/handlers.cpp"
+#include "../handlers/handlers.hpp"
+#include "../heartbeat/heartbeat.hpp"
 #include "../sessions/sessions.hpp"
 #include <err.h>
 #include <poll.h>
