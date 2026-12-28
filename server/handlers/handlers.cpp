@@ -1,6 +1,7 @@
 #include "handlers.hpp"
 #include "../../protocol/packet.hpp"
 #include "../heartbeat/heartbeat.hpp"
+#include "../sessions/sessions.hpp"
 #include "../translator/translator.hpp"
 #include <iostream>
 

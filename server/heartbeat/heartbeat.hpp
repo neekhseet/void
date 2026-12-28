@@ -1,5 +1,5 @@
 #pragma once
-#include "../../protocol/packet.hpp"
+#include "../sessions/sessions.hpp"
 #include <vector>
 
 void ping(int sd, ClientSession &client);

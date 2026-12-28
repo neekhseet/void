@@ -1,8 +1,8 @@
 #include "heartbeat.hpp"
 #include "../../generators/id.hpp"
+#include "../../protocol/packet.hpp"
 #include "../translator/translator.hpp"
 #include <iostream>
-
 void ping(int sd, ClientSession &client)
 {
     std::string id = random_id(16);

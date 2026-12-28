@@ -1,5 +1,6 @@
 #pragma once
 #include "../../protocol/packet.hpp"
+#include "../sessions/sessions.hpp"
 
 void handleConnect(int sd, const sockaddr_in src,
                    std::vector<ClientSession> &clients);

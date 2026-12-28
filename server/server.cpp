@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <cstdlib>
 #include <err.h>
-#include <iostream>
 #include <netinet/in.h>
 #include <optional>
 #include <poll.h>
@@ -15,51 +14,6 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <vector>
-
-void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
-                  std::vector<ClientSession> &clients)
-{
-    switch (p.status)
-    {
-    case Type::CONNECT:
-    {
-        handleConnect(sd, src, clients);
-        break;
-    }
-    case Type::CONNECTED:
-        break;
-    case Type::MESSAGE:
-    {
-        handleMessage(sd, src, clients, p);
-        break;
-    }
-
-    case Type::DISCONNECT:
-    {
-        handleDisconnect(sd, src, clients);
-        break;
-    }
-    case Type::DISCONNECTED:
-    {
-        break;
-    }
-
-    case Type::PING:
-    {
-        std::cout << "PING" << std::endl;
-        break;
-    }
-    case Type::PONG:
-    {
-        handlePong(clients, src, p);
-        break;
-    }
-    case Type::SENDED:
-    {
-        break;
-    }
-    }
-}
 
 void receive(int sd)
 {
