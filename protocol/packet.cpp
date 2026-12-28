@@ -5,18 +5,6 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 
-bool operator==(const ClientSession &a, const ClientSession &b)
-{
-    return a.addr.sin_port == b.addr.sin_port &&
-           a.addr.sin_addr.s_addr == b.addr.sin_addr.s_addr;
-}
-
-bool operator==(const ClientSession &a, const sockaddr_in &b)
-{
-    return a.addr.sin_port == b.sin_port &&
-           a.addr.sin_addr.s_addr == b.sin_addr.s_addr;
-}
-
 std::vector<uint8_t> serialize(const Packet &p)
 {
     if (p.bytes.size() > PACKET_SIZE_LIMIT - 1)
