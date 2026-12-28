@@ -5,6 +5,7 @@
 #include <err.h>
 #include <poll.h>
 #include <vector>
+
 void receive(int sd)
 {
     std::vector<uint8_t> buffer(PACKET_SIZE_LIMIT + 1);
