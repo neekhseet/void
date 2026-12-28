@@ -9,6 +9,6 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 add_executable(tests tests/protocol.cpp protocol/packet.cpp)
 add_executable(client client/main.cpp protocol/packet.cpp)
-add_executable(server server/server.cpp server/heartbeat/heartbeat.cpp server/translator/translator.cpp server/handlers/handlers.cpp protocol/packet.cpp generators/id.cpp)
+add_executable(server server/server.cpp server/heartbeat/heartbeat.cpp server/translator/translator.cpp server/handlers/handlers.cpp server/sessions/sessions.cpp protocol/packet.cpp generators/id.cpp)
 
 add_compile_options(-Wall -Wextra -Wpedantic -Wimplicit-fallthrough)
