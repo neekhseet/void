@@ -1,9 +1,7 @@
 #include "../protocol/packet.hpp"
+#include "handlers/handlers.hpp"
 #include "heartbeat/heartbeat.hpp"
-#include "translator/translator.hpp"
-#include <algorithm>
 #include <arpa/inet.h>
-#include <chrono>
 #include <cstddef>
 #include <cstdlib>
 #include <err.h>
@@ -17,109 +15,6 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <vector>
-
-void handleConnect(int sd, const sockaddr_in src,
-                   std::vector<ClientSession> &clients)
-{
-    auto translatedAddress = translateAddress(src);
-    if (translatedAddress == std::nullopt)
-    {
-        warn("error translating address");
-    }
-    std::cout << "[CONNECT] " << translatedAddress->addr << ":"
-              << translatedAddress->port << std::endl;
-    Packet p = createPacket(Type::CONNECTED, "Succesfull connected!");
-    if (send(sd, p, src) == -1)
-    {
-        warn("error while sending connected status back");
-    }
-    bool exists =
-        std::find(clients.begin(), clients.end(), src) != clients.end();
-    if (exists)
-    {
-        return;
-    }
-    ClientSession client;
-    client.addr = src;
-    clients.push_back(client);
-    std::cout << "[CONNECT] " << translatedAddress->addr << ":"
-              << translatedAddress->port << " successfull connected!"
-              << std::endl;
-    ping(sd, clients.back());
-}
-
-void handleMessage(int sd, const sockaddr_in src,
-                   const std::vector<ClientSession> &clients, Packet p)
-{
-
-    bool exists =
-        std::find(clients.begin(), clients.end(), src) != clients.end();
-    if (!exists)
-        return;
-    for (const auto &client : clients)
-    {
-        if (!(client == src))
-        {
-            if (send(sd, p, client.addr) == -1)
-            {
-                warn("message not sended");
-                break;
-            }
-        }
-    }
-    Packet sended = createPacket(Type::SENDED, "");
-    if (send(sd, sended, src) == -1)
-    {
-        warn("message back not sended");
-        return;
-    }
-    else
-    {
-        warn("message back successfull sended");
-    };
-}
-
-void handleDisconnect(int sd, const sockaddr_in src,
-                      std::vector<ClientSession> &clients)
-{
-    std::cout << "DISCONNECT" << std::endl;
-    Packet p = createPacket(Type::DISCONNECTED, "Disconnect connected!");
-    if (send(sd, p, src) == -1)
-    {
-        warn("error while sending disconnected status back");
-    };
-    auto it = std::find(clients.begin(), clients.end(), src);
-    if (it == clients.end())
-    {
-        return;
-    }
-    clients.erase(it);
-}
-
-void handlePong(std::vector<ClientSession> &clients, const sockaddr_in src,
-                Packet p)
-{
-
-    auto it = find(clients.begin(), clients.end(), src);
-
-    if (it == clients.end())
-        return;
-    std::string id(p.bytes.begin(), p.bytes.end());
-    if (it->lastPingID != id)
-    {
-        return;
-    }
-    it->awaitingPong = false;
-    it->lastPong = std::chrono::steady_clock::now();
-    auto translatedAddress = translateAddress(src);
-    if (translatedAddress == std::nullopt)
-    {
-        warn("error translating address");
-        return;
-    }
-    std::cout << "[PONG] From " << translatedAddress->addr << ":"
-              << translatedAddress->port << " with id: " << id << std::endl;
-}
 
 void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
                   std::vector<ClientSession> &clients)
