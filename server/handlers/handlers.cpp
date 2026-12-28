@@ -1,4 +1,5 @@
 #include "handlers.hpp"
+#include "../../protocol/packet.hpp"
 #include "../heartbeat/heartbeat.hpp"
 #include "../translator/translator.hpp"
 #include <iostream>
@@ -104,4 +105,49 @@ void handlePong(std::vector<ClientSession> &clients, const sockaddr_in src,
     }
     std::cout << "[PONG] From " << translatedAddress->addr << ":"
               << translatedAddress->port << " with id: " << id << std::endl;
+}
+
+void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
+                  std::vector<ClientSession> &clients)
+{
+    switch (p.status)
+    {
+    case Type::CONNECT:
+    {
+        handleConnect(sd, src, clients);
+        break;
+    }
+    case Type::CONNECTED:
+        break;
+    case Type::MESSAGE:
+    {
+        handleMessage(sd, src, clients, p);
+        break;
+    }
+
+    case Type::DISCONNECT:
+    {
+        handleDisconnect(sd, src, clients);
+        break;
+    }
+    case Type::DISCONNECTED:
+    {
+        break;
+    }
+
+    case Type::PING:
+    {
+        std::cout << "PING" << std::endl;
+        break;
+    }
+    case Type::PONG:
+    {
+        handlePong(clients, src, p);
+        break;
+    }
+    case Type::SENDED:
+    {
+        break;
+    }
+    }
 }
