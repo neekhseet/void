@@ -26,6 +26,21 @@ struct Packet
     std::vector<uint8_t> bytes;
 };
 
+struct ClientSession
+{
+    sockaddr_in addr;
+    std::chrono::steady_clock::time_point lastPing =
+        std::chrono::steady_clock::now();
+    ;
+    std::chrono::steady_clock::time_point lastPong =
+        std::chrono::steady_clock::now();
+    std::string lastPingID{};
+    bool awaitingPong = false;
+};
+
+bool operator==(const ClientSession &a, const ClientSession &b);
+bool operator==(const ClientSession &a, const sockaddr_in &b);
+
 std::vector<uint8_t> serialize(const Packet &p);
 std::optional<Packet> deserialize(const std::vector<uint8_t> &data);
 void handlePacket(int sd, const Packet &p, const sockaddr_in &src,
