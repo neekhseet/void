@@ -50,17 +50,6 @@ std::optional<TranslatedAddres> translateAddress(sockaddr_in addr)
     return translated;
 }
 
-int send(int sd, Packet packet, sockaddr_in dest)
-{
-    auto serialized = serialize(packet);
-    if ((sendto(sd, serialized.data(), serialized.size(), 0,
-                (const struct sockaddr *)&dest, sizeof(dest))) == -1)
-    {
-        return -1;
-    };
-    return 1;
-};
-
 bool operator==(const ClientSession &a, const ClientSession &b)
 {
     return a.addr.sin_port == b.addr.sin_port &&
