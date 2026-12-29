@@ -1,10 +1,9 @@
 #include "socket.hpp"
-#include "../../protocol/packet.hpp"
 #include "../connect/connect.hpp"
 #include "../receiver/receiver.hpp"
+#include "../typing/typing.hpp"
 #include <arpa/inet.h>
 #include <err.h>
-#include <iostream>
 #include <memory.h>
 #include <thread>
 #include <unistd.h>
@@ -55,31 +54,8 @@ int start(const char *port, const char *server_ip, const char *server_port)
     connect_server(sd, dest_sa);
 
     std::thread receive_thread(receive_message, sd);
-    std::string buff{};
-    while (std::cout << ">: " && std::getline(std::cin, buff))
-    {
-        if (buff.size() <= 0)
-            continue;
-        if (buff[0] == '/')
-        {
-            if (buff == "/exit")
-            {
-                Packet p = createPacket(Type::DISCONNECT, "");
-                if (send(sd, p, dest_sa) == -1)
-                {
-                    warn("fail while send message");
-                }
-                std::cout << "Send disconnect request..." << std::endl;
-                break;
-            }
-        };
-        Packet message = createPacket(Type::MESSAGE, buff);
 
-        if (send(sd, message, dest_sa) == -1)
-        {
-            warn("fail while send message");
-        }
-    }
+    typing(sd, dest_sa);
 
     receive_thread.join();
     close(sd);
