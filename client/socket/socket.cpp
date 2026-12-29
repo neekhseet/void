@@ -2,7 +2,9 @@
 #include "../connect/connect.hpp"
 #include "../receiver/receiver.hpp"
 #include "../typing/typing.hpp"
+#include "../worker/worker.hpp"
 #include <arpa/inet.h>
+#include <atomic>
 #include <err.h>
 #include <memory.h>
 #include <thread>
@@ -52,11 +54,13 @@ int start(const char *port, const char *server_ip, const char *server_port)
     }
 
     connect_server(sd, dest_sa);
+    std::atomic<bool> stop_flag{false};
 
-    std::thread receive_thread(receive_message, sd);
-
+    std::thread receive_thread(worker, std::ref(stop_flag), receive_message,
+                               sd);
     typing(sd, dest_sa);
 
+    stop_flag.store(true);
     receive_thread.join();
     close(sd);
 
