@@ -1,8 +1,9 @@
 #include "receiver.hpp"
-
 #include "../../protocol/packet.hpp"
 #include "../handlers/handlers.hpp"
 #include <arpa/inet.h>
+#include <iostream>
+#include <poll.h>
 #include <vector>
 
 void receive_message(int sd)
@@ -11,22 +12,41 @@ void receive_message(int sd)
     sockaddr_in sender{};
     socklen_t sender_len = sizeof(sender);
     int handleCode{0};
+
+    pollfd pfd{};
+    pfd.fd = sd;
+    pfd.events = POLLIN;
+
     while (1)
     {
-        handleCode = 0;
-        ssize_t recv_bytes{};
-        if ((recv_bytes = recvfrom(sd, buff.data(), buff.size(), 0,
-                                   (struct sockaddr *)&sender, &sender_len)) ==
-            -1)
+        int ret = poll(&pfd, 1, 10000);
+        if (ret == -1)
+            err(EXIT_FAILURE, "error while polling from client");
+        if (ret == 0)
         {
-            err(EXIT_FAILURE, "fail while receive");
+            std::cout << "Timed out connection" << std::endl;
+            return;
         }
-        std::vector<uint8_t> payload(buff.begin(), buff.begin() + recv_bytes);
-
-        auto restored = deserialize(payload);
-        if (restored)
+        if (ret > 0 && (pfd.revents & POLLIN))
         {
-            handleCode = handlePacket(sd, *restored, sender);
+
+            handleCode = 0;
+            ssize_t recv_bytes{};
+
+            if ((recv_bytes =
+                     recvfrom(sd, buff.data(), buff.size(), 0,
+                              (struct sockaddr *)&sender, &sender_len)) == -1)
+            {
+                err(EXIT_FAILURE, "fail while receive");
+            }
+            std::vector<uint8_t> payload(buff.begin(),
+                                         buff.begin() + recv_bytes);
+
+            auto restored = deserialize(payload);
+            if (restored)
+            {
+                handleCode = handlePacket(sd, *restored, sender);
+            }
         }
 
         if (handleCode == -1)
