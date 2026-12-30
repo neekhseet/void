@@ -2,11 +2,12 @@
 #include "../../protocol/packet.hpp"
 #include "../handlers/handlers.hpp"
 #include <arpa/inet.h>
+#include <atomic>
 #include <iostream>
 #include <poll.h>
 #include <vector>
 
-void receive_message(int sd)
+void receive_message(std::atomic_bool &stop_flag, int sd)
 {
     std::vector<uint8_t> buff(PACKET_SIZE_LIMIT + 1);
     sockaddr_in sender{};
@@ -24,8 +25,9 @@ void receive_message(int sd)
             err(EXIT_FAILURE, "error while polling from client");
         if (ret == 0)
         {
-            std::cout << "Timed out connection" << std::endl;
-            return;
+            std::cout << "\nTimed out connection" << std::endl;
+            stop_flag.store(true);
+            handleCode = -1;
         }
         if (ret > 0 && (pfd.revents & POLLIN))
         {

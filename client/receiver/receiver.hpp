@@ -1,3 +1,4 @@
 #pragma once
 
-void receive_message(int sd);
+#include <atomic>
+void receive_message(std::atomic<bool> &stop_flag, int sd);
