@@ -17,9 +17,8 @@ void typing(int sd, const sockaddr_in dest_sa)
                 Packet p = createPacket(Type::DISCONNECT, "");
                 if (send(sd, p, dest_sa) == -1)
                 {
-                    warn("fail while send message");
+                    warn("fail while trying disconnect");
                 }
-                std::cout << "Send disconnect request..." << std::endl;
                 break;
             }
         };
