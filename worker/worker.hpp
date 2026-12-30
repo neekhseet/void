@@ -15,10 +15,7 @@ std::thread start_worker(std::atomic<bool> &stop_flag, Func &&callback,
         [&stop_flag, cb = std::forward<Func>(callback),
          tuple_args = std::move(bound_args)]() mutable
         {
-            while (!stop_flag.load())
-            {
+            if (!stop_flag.load())
                 std::apply(cb, tuple_args);
-                std::this_thread::sleep_for(std::chrono::milliseconds(300));
-            }
         });
 }
