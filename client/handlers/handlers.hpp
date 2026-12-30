@@ -4,4 +4,4 @@
 
 void handleMessage(Packet p);
 void handlePing(int sd, Packet p, const sockaddr_in src);
-void handlePacket(int sd, const Packet &p, const sockaddr_in &src);
+int handlePacket(int sd, const Packet &p, const sockaddr_in &src);

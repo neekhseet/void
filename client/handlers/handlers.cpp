@@ -1,7 +1,7 @@
 #include "handlers.hpp"
 
+#include <cstdlib>
 #include <iostream>
-
 void handleMessage(Packet p)
 {
     std::string message(p.bytes.begin(), p.bytes.end());
@@ -19,7 +19,8 @@ void handlePing(int sd, Packet p, const sockaddr_in src)
     }
 }
 
-void handlePacket(int sd, const Packet &p, const sockaddr_in &src)
+// 0 – good, -1 – close
+int handlePacket(int sd, const Packet &p, const sockaddr_in &src)
 {
     switch (p.status)
     {
@@ -42,7 +43,8 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src)
     }
     case Type::DISCONNECTED:
     {
-        break;
+        std::cout << "Disconnecting" << std::endl;
+        return -1;
     }
     case Type::PING:
     {
@@ -58,4 +60,6 @@ void handlePacket(int sd, const Packet &p, const sockaddr_in &src)
         break;
     }
     }
+
+    return 0;
 }
