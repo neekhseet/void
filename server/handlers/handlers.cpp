@@ -69,8 +69,10 @@ void handleMessage(int sd, const sockaddr_in src,
 void handleDisconnect(int sd, const sockaddr_in src,
                       std::vector<ClientSession> &clients)
 {
-    std::cout << "DISCONNECT" << std::endl;
-    Packet p = createPacket(Type::DISCONNECTED, "Disconnect connected!");
+    auto translatedAddress = translateAddress(src);
+    std::cout << "[DISCONNECT] " << translatedAddress->addr << ":"
+              << translatedAddress->port << std::endl;
+    Packet p = createPacket(Type::DISCONNECTED, "");
     if (send(sd, p, src) == -1)
     {
         warn("error while sending disconnected status back");
