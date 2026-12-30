@@ -6,6 +6,7 @@
 #include <arpa/inet.h>
 #include <atomic>
 #include <err.h>
+#include <functional>
 #include <memory.h>
 #include <thread>
 #include <unistd.h>
@@ -56,8 +57,9 @@ int start(const char *port, const char *server_ip, const char *server_port)
     connect_server(sd, dest_sa);
     std::atomic<bool> stop_flag{false};
 
-    auto receive_thread = start_worker(stop_flag, receive_message, sd);
-    typing(sd, dest_sa);
+    auto receive_thread =
+        start_worker(stop_flag, receive_message, std::ref(stop_flag), sd);
+    typing(stop_flag, sd, dest_sa);
 
     stop_flag.store(true);
     receive_thread.join();
